@@ -17,6 +17,8 @@
 #   version     upstream plugin version at the pinned sha
 #   license     SPDX id as declared by upstream (verified at review)
 #   provenance  { submitted_by, reviewed_by, review: docs/REVIEW_POLICY.md }
+#   mcp_servers optional list of pinned MCP Registry server.json references
+#               (schemas/mcp-registry/server-reference.schema.json)
 #   targets     client manifests generated for these targets
 version: 1
 plugins:
@@ -46,14 +48,15 @@ plugins:
       hooks: [session-start-context]
       dangerous_permissions: []
       executables: [bash, docker, ghcr.io/github/github-mcp-server]
-      # Both MCP client configs at v1.51.1 pin the same digest. The plugin
-      # remains pending until its complete permission and hook surface gets
-      # an independent review.
+      # Both MCP client configs at v1.51.1 pin the same digest and pass
+      # GITHUB_READ_ONLY=1. Pre-review audit recorded in
+      # docs/reviews/v1.51.1-security-audit.md; entry remains pending until
+      # an independent maintainer signs off.
       mcp_images: [mcp.json=ghcr.io/github/github-mcp-server@sha256:fbec75de11c255213fa08d80fb166abe73d851fff631c51c0079872967720699, .mcp.json=ghcr.io/github/github-mcp-server@sha256:fbec75de11c255213fa08d80fb166abe73d851fff631c51c0079872967720699]
       credential_scopes: [GITHUB_PERSONAL_ACCESS_TOKEN; PAT scopes are supplied by the user and are not constrained by the plugin]
-      mutation_surface: [GitHub MCP tools may read or write repositories/issues/pull requests according to PAT scope; no plugin-level read-only allowlist]
+      mutation_surface: [Both mcp.json and .mcp.json set GITHUB_READ_ONLY=1, though PAT scopes remain user-supplied and unconstrained by the plugin]
       allowed_roots: []
-      hook_commands: [bash hooks/scripts/session-start-context.sh; 5s timeout; stdout-only context probe]
+      hook_commands: [bash hooks/scripts/session-start-context.sh; 5s timeout; verified 10-line read-only stdout context probe]
     targets: [claude-code, cursor, veasel]  # codex/copilot: format not yet verified, not generated
   - id: veasel-essentials
     name: Veasel Essentials (official, bundled)
@@ -101,10 +104,17 @@ plugins:
       mcp: [kdenlive]
       hooks: []
       dangerous_permissions: []
-      executables: [uvx, kdenlive-mcp]
+      executables: [uvx, kdenlive-mcp, python3 (optional skills/brag/scripts/analyze_music_cues.py)]
       mcp_images: [git+https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8#kdenlive-mcp]
-      credential_scopes: [none declared; upstream process may access local Kdenlive project files]
-      mutation_surface: [read/edit/render Kdenlive project files; upstream subprocess tools are pre-alpha and require independent review]
-      allowed_roots: [${CREATIVE_PROJECT_ROOT}; interpolation/default behavior requires independent review]
+      credential_scopes: [none declared; kdenlive-mcp policy.py strips non-allowlisted child env vars and accesses local project files]
+      mutation_surface: [read/edit/render Kdenlive project files via pre-release 1.0.0rc3.dev0 server; plugin also bundles optional brag audio analysis script (see docs/reviews/v1.51.1-security-audit.md)]
+      allowed_roots: [${CREATIVE_PROJECT_ROOT}; policy.py defaults unset env to XDG videos dir (~/Videos), literal unexpanded interpolation still requires client verification]
       hook_commands: []
+    mcp_servers:
+      - name: io.github.mhbxyz/kdenlive-mcp
+        version: 1.0.0rc3.dev0
+        server_json_url: https://raw.githubusercontent.com/mhbxyz/kdenlive-mcp/9abcf9474a434f2e00a9c458f0ff70c92fbc16d8/server.json
+        server_json_sha256: sha256:79f17414b9ec6f75318b798be7aba0da406e324e2c4442a89b44362e1de51aa6
+        registry_schema: https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
+        package_digest: 9abcf9474a434f2e00a9c458f0ff70c92fbc16d8
     targets: [claude-code, cursor, veasel]  # codex/copilot: format not yet verified, not generated

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/veasel-labs/agent-toolkit/main/schemas/mcp-registry/server-reference.schema.json",
+  "title": "Veasel Marketplace MCP Registry Server Reference",
+  "description": "Immutable reference to an official Model Context Protocol (MCP) Registry server.json manifest with a pinned SHA-256 content digest. Used alongside Agent Plugins 1.0 manifests so Veasel Desktop Library can verify and display pinned MCP server provenance.",
+  "type": "object",
+  "required": [
+    "name",
+    "version",
+    "server_json_url",
+    "server_json_sha256"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/[A-Za-z0-9._-]+$",
+      "description": "Reverse-DNS MCP Registry server identifier (for example, io.github.mhbxyz/kdenlive-mcp)."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          { "enum": ["latest", "main", "master", "HEAD"] },
+          { "pattern": "\\$\\{[^}]+\\}" }
+        ]
+      },
+      "description": "Concrete pinned server version matching server.json version. Mutable labels and unexpanded template placeholders are rejected."
+    },
+    "server_json_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://\\S+$",
+      "description": "HTTPS URL to the immutable server.json document. GitHub raw/blob URLs must pin a full 40-char commit SHA rather than a moving branch."
+    },
+    "server_json_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "not": {
+        "const": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "description": "Pinned SHA-256 digest of the exact server.json bytes."
+    },
+    "registry_schema": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://\\S+$",
+      "description": "Optional expected MCP Registry server.schema.json URI (for example, https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json)."
+    },
+    "package_digest": {
+      "type": "string",
+      "oneOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "not": {
+            "const": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "pattern": "^[0-9a-f]{40}$",
+          "not": {
+            "const": "0000000000000000000000000000000000000000"
+          }
+        }
+      ],
+      "description": "Optional pinned OCI sha256 digest or 40-char Git commit SHA for the underlying MCP server package."
+    }
+  }
+}
