@@ -364,3 +364,145 @@ class BundledPluginTest(unittest.TestCase):
                          if p["id"] == "agent-toolkit-creative-studio")
         self.assertEqual(generated["permissions"]["network"], "true")
         self.assertFalse(generated["installable"])
+
+
+class McpServerRegistryTest(unittest.TestCase):
+    SAMPLE_SERVER_JSON = json.dumps({
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.github.example/demo-mcp",
+        "version": "1.2.3",
+        "packages": [{"registryType": "pypi", "identifier": "demo-mcp", "version": "1.2.3"}],
+    }).encode("utf-8")
+
+    def _mcp_entry(self, **ref_overrides):
+        import hashlib
+        digest = "sha256:" + hashlib.sha256(self.SAMPLE_SERVER_JSON).hexdigest()
+        ref = {
+            "name": "io.github.example/demo-mcp",
+            "version": "1.2.3",
+            "server_json_url": f"https://raw.githubusercontent.com/example/demo-mcp/{SHA_A}/server.json",
+            "server_json_sha256": digest,
+            "registry_schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+            "package_digest": SHA_A,
+        }
+        ref.update(ref_overrides)
+        e = entry(mcp_servers=[ref])
+        e["permissions"].update({
+            "network": "true",
+            "mcp": "[demo]",
+            "executables": "[uvx, demo-mcp]",
+            "mcp_images": f"[git+https://github.com/example/demo-mcp@{SHA_A}]",
+            "credential_scopes": "[none]",
+            "mutation_surface": "[read-only]",
+        })
+        return e
+
+    def test_valid_mcp_server_reference_and_digest_pass(self):
+        e = self._mcp_entry()
+        self.assertEqual(validate.validate_entries([e]), [])
+        errors = validate.validate_entries(
+            [e],
+            resolved_mcp_servers={("demo-plugin", "io.github.example/demo-mcp"): self.SAMPLE_SERVER_JSON},
+        )
+        self.assertEqual(errors, [])
+
+    def test_mcp_server_digest_mismatch_fails_closed(self):
+        e = self._mcp_entry()
+        tampered = self.SAMPLE_SERVER_JSON + b" "
+        errors = validate.validate_entries(
+            [e],
+            resolved_mcp_servers={("demo-plugin", "io.github.example/demo-mcp"): tampered},
+        )
+        self.assertTrue(any("server_json_sha256 mismatch" in err for err in errors), errors)
+
+    def test_mcp_server_content_mismatches_fail_closed(self):
+        import hashlib
+        bad_doc = json.dumps({
+            "$schema": "https://static.modelcontextprotocol.io/schemas/2025-01-01/server.schema.json",
+            "name": "io.github.other/wrong",
+            "version": "9.9.9",
+        }).encode("utf-8")
+        digest = "sha256:" + hashlib.sha256(bad_doc).hexdigest()
+        e = self._mcp_entry(server_json_sha256=digest)
+        errors = validate.validate_entries(
+            [e],
+            resolved_mcp_servers={("demo-plugin", "io.github.example/demo-mcp"): bad_doc},
+        )
+        self.assertTrue(any("server.json name" in err for err in errors), errors)
+        self.assertTrue(any("server.json version" in err for err in errors), errors)
+        self.assertTrue(any("server.json $schema" in err for err in errors), errors)
+        self.assertTrue(any("at least one package or remote" in err for err in errors), errors)
+
+    def test_mcp_server_rejects_mutable_branch_url_and_template_version(self):
+        e = self._mcp_entry(
+            version="${VERSION}",
+            server_json_url="https://raw.githubusercontent.com/example/demo-mcp/main/server.json",
+            server_json_sha256="sha256:" + ("0" * 64),
+            package_digest="0" * 40,
+        )
+        errors = validate.validate_entries([e])
+        self.assertTrue(any("template placeholders" in err for err in errors), errors)
+        self.assertTrue(any("40-char commit sha" in err for err in errors), errors)
+        self.assertTrue(any("non-zero sha256" in err for err in errors), errors)
+        self.assertTrue(any("package_digest" in err for err in errors), errors)
+
+    def test_mcp_server_rejects_bad_name_http_url_and_empty_permissions_mcp(self):
+        e = self._mcp_entry(
+            name="not-reverse-dns",
+            server_json_url="http://example.invalid/server.json",
+        )
+        e["permissions"]["mcp"] = "[]"
+        errors = validate.validate_entries([e])
+        self.assertTrue(any("reverse-DNS" in err for err in errors), errors)
+        self.assertTrue(any("https://" in err for err in errors), errors)
+        self.assertTrue(any("permissions.mcp is empty" in err for err in errors), errors)
+
+    def test_duplicate_mcp_server_names_and_keys_fail_closed(self):
+        text = f"""plugins:
+  - id: demo-plugin
+    mcp_servers:
+      - name: io.github.example/demo-mcp
+        version: 1.0.0
+        version: 2.0.0
+        server_json_url: https://raw.githubusercontent.com/example/demo-mcp/{SHA_A}/server.json
+        server_json_sha256: sha256:{"a" * 64}
+      - name: io.github.example/demo-mcp
+        version: 1.0.0
+        server_json_url: https://raw.githubusercontent.com/example/demo-mcp/{SHA_A}/server.json
+        server_json_sha256: sha256:{"a" * 64}
+"""
+        parsed = validate.parse_registry(text)
+        errors = validate.validate_entries(parsed)
+        self.assertTrue(any("duplicate mcp_servers.version" in err for err in errors), errors)
+        self.assertTrue(any("duplicate mcp_servers name" in err for err in errors), errors)
+
+    def test_resolve_mode_fails_when_mcp_server_json_fetch_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stderr = io.StringIO()
+            root = pathlib.Path(directory)
+            (root / "registry").mkdir()
+            (root / "registry" / "registry.yaml").write_text("plugins: []\n")
+            with (
+                patch.object(validate, "ROOT", root),
+                patch.object(validate, "parse_registry", return_value=[self._mcp_entry()]),
+                patch.object(validate, "resolve_upstream", return_value=SHA_A),
+                patch.object(validate, "fetch_mcp_server_json", return_value=None),
+                patch.object(validate.sys, "argv", ["validate_registry.py", "--resolve"]),
+                contextlib.redirect_stderr(stderr),
+            ):
+                self.assertEqual(validate.main(), 1)
+            self.assertIn("could not fetch server.json", stderr.getvalue())
+
+    def test_live_creative_studio_exports_pinned_kdenlive_server_json(self):
+        entries = validate.parse_registry(
+            (ROOT / "registry" / "registry.yaml").read_text())
+        catalog = generate.veasel_catalog(entries)
+        creative = next(p for p in catalog["plugins"]
+                        if p["id"] == "agent-toolkit-creative-studio")
+        self.assertEqual(len(creative["mcp_servers"]), 1)
+        ref = creative["mcp_servers"][0]
+        self.assertEqual(ref["name"], "io.github.mhbxyz/kdenlive-mcp")
+        self.assertEqual(
+            ref["server_json_sha256"],
+            "sha256:79f17414b9ec6f75318b798be7aba0da406e324e2c4442a89b44362e1de51aa6",
+        )

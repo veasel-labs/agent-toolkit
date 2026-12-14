@@ -12,22 +12,40 @@ Fail-closed rules:
   - every entry declares its permission surface; dangerous_permissions
     entries require trust != community without explicit review.
   - marketplace manifests must not list pending/revoked/unknown ids.
+  - optional mcp_servers entries pin immutable MCP Registry server.json
+    references (reverse-DNS name, concrete version, https URL with
+    immutable commit SHA for GitHub URLs, and non-zero sha256 digest);
+    with --resolve, server.json is fetched and its sha256, name, version,
+    optional $schema, and packages/remotes surface are verified fail-closed.
 
 Run: python3 scripts/validate_registry.py [--resolve]
 Exit 0 = valid, 1 = violations printed to stderr.
 """
+import hashlib
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TRUST_TIERS = {"first-party", "verified", "community", "experimental"}
 REVIEW_STATES = {"pending-initial-review", "pending-update-review", "approved", "revoked"}
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SPDX_RE = re.compile(r"^[A-Za-z0-9.+-]+$")
+MCP_SERVER_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/[A-Za-z0-9._-]+$")
+HTTPS_URL_RE = re.compile(r"^https://\S+$")
+GITHUB_RAW_URL_RE = re.compile(r"^https://raw\.githubusercontent\.com/[^/]+/[^/]+/([^/]+)/.+$")
+GITHUB_BLOB_URL_RE = re.compile(r"^https://github\.com/[^/]+/[^/]+/blob/([^/]+)/.+$")
+TEMPLATE_PLACEHOLDER_RE = re.compile(r"\$\{[^}]+\}")
+MCP_SERVER_KEYS = (
+    "name", "version", "server_json_url", "server_json_sha256",
+    "registry_schema", "package_digest",
+)
 PERMISSION_KEYS = (
     "shell", "network", "mcp", "hooks", "dangerous_permissions",
     "executables", "mcp_images", "credential_scopes", "mutation_surface",
@@ -36,32 +54,49 @@ PERMISSION_KEYS = (
 
 
 def parse_registry(text):
-    entries, current, section = [], None, None
+    entries, current, section, current_mcp_server = [], None, None, None
+    mcp_key_pattern = "|".join(MCP_SERVER_KEYS)
     for line in text.splitlines():
         m = re.match(r"^  - id: (.+)$", line)
         if m:
             current = {"id": m.group(1).strip(), "source": {},
-                       "permissions": {}, "provenance": {}, "parse_errors": []}
+                       "permissions": {}, "provenance": {},
+                       "mcp_servers": [], "parse_errors": []}
             entries.append(current)
             section = None
+            current_mcp_server = None
             continue
         if current is None:
             continue
         m = re.match(r"^    (description|version|license|trust): (.+)$", line)
         if m:
             current[m.group(1)] = m.group(2).strip()
+            section = None
+            current_mcp_server = None
             continue
         if re.match(r"^    source:$", line):
             section = "source"
+            current_mcp_server = None
             continue
         if re.match(r"^    permissions:$", line):
             section = "permissions"
+            current_mcp_server = None
             continue
         if re.match(r"^    provenance:$", line):
             section = "provenance"
+            current_mcp_server = None
+            continue
+        if re.match(r"^    mcp_servers:$", line):
+            section = "mcp_servers"
+            current_mcp_server = None
+            continue
+        if re.match(r"^    mcp_servers:\s*\[\]\s*$", line):
+            section = None
+            current_mcp_server = None
             continue
         if re.match(r"^    \w", line):
             section = None
+            current_mcp_server = None
         m = re.match(r"^      (repo|ref|sha|type|path): (.+)$", line)
         if m and section == "source":
             current["source"][m.group(1)] = m.group(2).strip()
@@ -79,6 +114,21 @@ def parse_registry(text):
                 current["parse_errors"].append(
                     f"duplicate provenance.{m.group(1)} key")
             current["provenance"][m.group(1)] = value
+            continue
+        if section == "mcp_servers":
+            m = re.match(r"^      - (" + mcp_key_pattern + r"): (.+)$", line)
+            if m:
+                current_mcp_server = {m.group(1): m.group(2).strip()}
+                current["mcp_servers"].append(current_mcp_server)
+                continue
+            m = re.match(r"^        (" + mcp_key_pattern + r"): (.+)$", line)
+            if m and current_mcp_server is not None:
+                key, value = m.group(1), m.group(2).strip()
+                if key in current_mcp_server:
+                    current["parse_errors"].append(
+                        f"duplicate mcp_servers.{key} key")
+                current_mcp_server[key] = value
+                continue
     return entries
 
 
@@ -92,8 +142,98 @@ def is_installable(entry):
             and entry.get("trust") != "experimental")
 
 
-def validate_entries(entries, resolved=None):
-    """Pure validation. resolved: optional {id: resolved_commit_sha}."""
+def is_valid_sha256(value):
+    return bool(SHA256_RE.fullmatch(value or "")) and set(value.split(":", 1)[1]) != {"0"}
+
+
+def is_valid_commit_sha(value):
+    return bool(SHA_RE.fullmatch(value or "")) and set(value) != {"0"}
+
+
+def validate_mcp_server_ref(eid, ref):
+    """Validate a single pinned MCP Registry server.json reference."""
+    errors = []
+    if not isinstance(ref, dict):
+        return [f"{eid}: mcp_servers entry must be a mapping"]
+    name = ref.get("name", "")
+    label = f"{eid}: mcp_servers[{name or '?'}]"
+    for req in ("name", "version", "server_json_url", "server_json_sha256"):
+        if not ref.get(req):
+            errors.append(f"{label}: {req} is required")
+    if name and not MCP_SERVER_NAME_RE.fullmatch(name):
+        errors.append(f"{label}: name must be a reverse-DNS MCP Registry identifier")
+    version = ref.get("version", "")
+    if version:
+        if version in ("latest", "main", "master", "HEAD"):
+            errors.append(f"{label}: version must be a concrete pinned version, not {version!r}")
+        elif TEMPLATE_PLACEHOLDER_RE.search(version):
+            errors.append(f"{label}: version must not contain template placeholders ({version!r})")
+    url = ref.get("server_json_url", "")
+    if url:
+        if not HTTPS_URL_RE.fullmatch(url):
+            errors.append(f"{label}: server_json_url must be an https:// URL without whitespace")
+        else:
+            gh_match = GITHUB_RAW_URL_RE.fullmatch(url) or GITHUB_BLOB_URL_RE.fullmatch(url)
+            if gh_match and not is_valid_commit_sha(gh_match.group(1)):
+                errors.append(
+                    f"{label}: GitHub server_json_url must pin a full 40-char commit sha, "
+                    f"not {gh_match.group(1)!r}")
+    digest = ref.get("server_json_sha256", "")
+    if digest and not is_valid_sha256(digest):
+        errors.append(f"{label}: server_json_sha256 must be a non-zero sha256:<64 hex> digest")
+    registry_schema = ref.get("registry_schema")
+    if registry_schema is not None and not HTTPS_URL_RE.fullmatch(registry_schema):
+        errors.append(f"{label}: registry_schema must be an https:// URL")
+    package_digest = ref.get("package_digest")
+    if package_digest is not None:
+        if not (is_valid_sha256(package_digest) or is_valid_commit_sha(package_digest)):
+            errors.append(
+                f"{label}: package_digest must be a non-zero sha256:<64 hex> digest or 40-char commit sha")
+    return errors
+
+
+def validate_mcp_server_json(eid, ref, raw_bytes):
+    """Verify fetched server.json bytes against pinned digest and metadata."""
+    errors = []
+    name = ref.get("name", "?")
+    label = f"{eid}: mcp_servers[{name}]"
+    actual_digest = "sha256:" + hashlib.sha256(raw_bytes).hexdigest()
+    expected_digest = ref.get("server_json_sha256", "")
+    if actual_digest != expected_digest:
+        errors.append(
+            f"{label}: server_json_sha256 mismatch (expected {expected_digest}, got {actual_digest})")
+    try:
+        doc = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        errors.append(f"{label}: server.json is not valid UTF-8 JSON ({exc})")
+        return errors
+    if not isinstance(doc, dict):
+        errors.append(f"{label}: server.json root must be a JSON object")
+        return errors
+    if doc.get("name") != ref.get("name"):
+        errors.append(
+            f"{label}: server.json name {doc.get('name')!r} != declared {ref.get('name')!r}")
+    if doc.get("version") != ref.get("version"):
+        errors.append(
+            f"{label}: server.json version {doc.get('version')!r} != declared {ref.get('version')!r}")
+    if ref.get("registry_schema") and doc.get("$schema") != ref.get("registry_schema"):
+        errors.append(
+            f"{label}: server.json $schema {doc.get('$schema')!r} != declared {ref.get('registry_schema')!r}")
+    packages = doc.get("packages")
+    remotes = doc.get("remotes")
+    has_packages = isinstance(packages, list) and len(packages) > 0
+    has_remotes = isinstance(remotes, list) and len(remotes) > 0
+    if not (has_packages or has_remotes):
+        errors.append(f"{label}: server.json must declare at least one package or remote")
+    return errors
+
+
+def validate_entries(entries, resolved=None, resolved_mcp_servers=None):
+    """Pure validation.
+
+    resolved: optional {id: resolved_commit_sha}
+    resolved_mcp_servers: optional {(id, server_name): raw_server_json_bytes}
+    """
     errors = []
     if not entries:
         errors.append("registry has no entries")
@@ -164,6 +304,22 @@ def validate_entries(entries, resolved=None):
                 errors.append(f"{eid}: networked MCP permissions.credential_scopes audit field is required")
             if "kdenlive" in perms.get("mcp", "").lower() and empty_decl(perms.get("allowed_roots")):
                 errors.append(f"{eid}: Kdenlive MCP permissions.allowed_roots audit field is required")
+        mcp_servers = e.get("mcp_servers", [])
+        if mcp_servers:
+            if not mcp_declared:
+                errors.append(f"{eid}: mcp_servers declared but permissions.mcp is empty")
+            seen_servers = set()
+            for ref in mcp_servers:
+                errors.extend(validate_mcp_server_ref(eid, ref))
+                if isinstance(ref, dict):
+                    sname = ref.get("name", "")
+                    if sname:
+                        if sname in seen_servers:
+                            errors.append(f"{eid}: duplicate mcp_servers name {sname!r}")
+                        seen_servers.add(sname)
+                    if resolved_mcp_servers is not None and (eid, sname) in resolved_mcp_servers:
+                        errors.extend(
+                            validate_mcp_server_json(eid, ref, resolved_mcp_servers[(eid, sname)]))
         hooks_declared = perms.get("hooks", "[]") not in ("[]", "", "null")
         if hooks_declared and empty_decl(perms.get("hook_commands")):
             errors.append(f"{eid}: hook permissions.hook_commands audit field is required")
@@ -188,6 +344,21 @@ def validate_entries(entries, resolved=None):
                         f"{eid}: sha {src.get('sha')} != resolved commit "
                         f"{resolved[eid]} for ref {src.get('ref')}")
     return errors
+
+
+def fetch_mcp_server_json(url, timeout=15):
+    """Fetch raw server.json bytes over HTTPS; returns None on failure."""
+    if not HTTPS_URL_RE.fullmatch(url or ""):
+        return None
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "veasel-agent-toolkit-validator/1"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if getattr(resp, "status", 200) != 200:
+                return None
+            return resp.read()
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
 
 
 def resolve_upstream(entry):
@@ -219,22 +390,33 @@ def main():
     resolve = "--resolve" in sys.argv
     entries = parse_registry((ROOT / "registry" / "registry.yaml").read_text())
     resolved = None
+    resolved_mcp_servers = None
     resolution_errors = []
     if resolve:
         resolved = {}
+        resolved_mcp_servers = {}
         for e in entries:
-            if src_type(e) == "relative":
-                # Bundled content is pinned by the containing repository's
-                # commit; there is no upstream ref to resolve over GitHub.
-                continue
-            sha = resolve_upstream(e)
-            if sha:
-                resolved[e["id"]] = sha
-            else:
-                resolution_errors.append(
-                    f"{e['id']}: could not resolve upstream ref "
-                    f"{e.get('source', {}).get('ref', '')!r}")
-    errors = resolution_errors + validate_entries(entries, resolved=resolved)
+            if src_type(e) != "relative":
+                sha = resolve_upstream(e)
+                if sha:
+                    resolved[e["id"]] = sha
+                else:
+                    resolution_errors.append(
+                        f"{e['id']}: could not resolve upstream ref "
+                        f"{e.get('source', {}).get('ref', '')!r}")
+            for ref in e.get("mcp_servers", []):
+                if not isinstance(ref, dict):
+                    continue
+                sname = ref.get("name", "?")
+                url = ref.get("server_json_url", "")
+                raw = fetch_mcp_server_json(url)
+                if raw is not None:
+                    resolved_mcp_servers[(e["id"], sname)] = raw
+                else:
+                    resolution_errors.append(
+                        f"{e['id']}: mcp_servers[{sname}]: could not fetch server.json from {url!r}")
+    errors = resolution_errors + validate_entries(
+        entries, resolved=resolved, resolved_mcp_servers=resolved_mcp_servers)
     # Generated client manifests must never publish unreviewed entries.
     market_path = ROOT / ".claude-plugin" / "marketplace.json"
     if market_path.is_file():

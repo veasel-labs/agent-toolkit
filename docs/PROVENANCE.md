@@ -42,6 +42,19 @@ supply-chain audit rules:
   source reference and keeps entries `pending-*` until an independent
   maintainer reviews the complete permission, credential, hook, and mutation
   surface. A fixed digest does not itself approve a plugin.
+- **MCP Registry `server.json` references.** Plugins whose MCP servers publish
+  an official Model Context Protocol Registry `server.json` manifest may
+  declare pinned `mcp_servers` entries following
+  `schemas/mcp-registry/server-reference.schema.json`. Each reference pins the
+  reverse-DNS `name`, concrete `version` (no mutable tags or `${...}` template
+  placeholders), an immutable `https://` `server_json_url` (full 40-char commit
+  SHA for GitHub URLs), and the exact `sha256:<64 hex>` digest of the
+  `server.json` bytes (`server_json_sha256`). Running
+  `scripts/validate_registry.py --resolve` fetches each declared `server.json`
+  and verifies the SHA-256 digest, `name`, `version`, optional `$schema`, and
+  `packages`/`remotes` surface fail-closed. Verified `mcp_servers` metadata is
+  exported to `generated/veasel-catalog.json` for Veasel Desktop Library
+  provenance display, and never bypasses independent maintainer review.
 - **Drift detection.** A scheduled job (issue tracked in this repo)
   compares pinned SHAs against upstream semantic-version tags and plugin
   manifests, then opens a version-bump PR; bumps get the same human review as

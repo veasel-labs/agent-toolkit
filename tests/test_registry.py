@@ -86,6 +86,7 @@ class RegistryTest(unittest.TestCase):
         for rel in [
             "schemas/agent-plugins/1.0.0/plugin.schema.json",
             "schemas/agent-plugins/1.0.0/mcp.schema.json",
+            "schemas/mcp-registry/server-reference.schema.json",
             "schemas/products.schema.yaml",
             "schemas/upstream-lock.schema.json",
         ]:
