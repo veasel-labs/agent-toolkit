@@ -3,7 +3,7 @@
   "plugins": [
     {
       "id": "agent-toolkit-core",
-      "installable": false,
+      "installable": true,
       "license": "MIT",
       "mcp_servers": [],
       "opt_in_required": true,
@@ -21,11 +21,14 @@
         "shell": "true"
       },
       "provenance": {
-        "review": "pending-initial-review",
-        "reviewed_by": null,
+        "review": "approved",
+        "review_evidence": "https://github.com/veasel-labs/agent-toolkit/pull/22",
+        "reviewed_at": "2026-12-15",
+        "reviewed_by": "ulises-jeremias",
+        "reviewed_source_sha": "907fe81e08bd86d396c7410597ebf41939836d40",
         "submitted_by": "ulises-jeremias"
       },
-      "review": "pending-initial-review",
+      "review": "approved",
       "source": {
         "path": "plugins/agent-toolkit-core",
         "ref": "v1.51.1",
@@ -38,7 +41,7 @@
     },
     {
       "id": "agent-toolkit-creative-studio",
-      "installable": false,
+      "installable": true,
       "license": "MIT",
       "mcp_servers": [
         {
@@ -65,11 +68,14 @@
         "shell": "true"
       },
       "provenance": {
-        "review": "pending-initial-review",
-        "reviewed_by": null,
+        "review": "approved",
+        "review_evidence": "https://github.com/veasel-labs/agent-toolkit/pull/22",
+        "reviewed_at": "2026-12-15",
+        "reviewed_by": "ulises-jeremias",
+        "reviewed_source_sha": "907fe81e08bd86d396c7410597ebf41939836d40",
         "submitted_by": "ulises-jeremias"
       },
-      "review": "pending-initial-review",
+      "review": "approved",
       "source": {
         "path": "plugins/agent-toolkit-creative-studio",
         "ref": "v1.51.1",
