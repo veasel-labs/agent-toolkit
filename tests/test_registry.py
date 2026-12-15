@@ -77,10 +77,18 @@ class RegistryTest(unittest.TestCase):
         for plugin in catalog["plugins"]:
             self.assertEqual(plugin["provenance"],
                              by_id[plugin["id"]]["provenance"])
+            if plugin["review"] == "approved":
+                self.assertTrue(plugin["installable"])
+                self.assertIsNotNone(plugin["provenance"]["reviewed_by"])
+            else:
+                self.assertFalse(plugin["installable"])
+                self.assertIsNone(plugin["provenance"]["reviewed_by"])
 
-        pending = next(p for p in catalog["plugins"]
-                       if p["review"] != "approved")
-        self.assertIsNone(pending["provenance"]["reviewed_by"])
+        for plugin_id in ("agent-toolkit-core", "agent-toolkit-creative-studio",
+                          "veasel-essentials"):
+            entry = next(p for p in catalog["plugins"] if p["id"] == plugin_id)
+            self.assertEqual(entry["review"], "approved")
+            self.assertTrue(entry["installable"])
 
     def test_copied_schemas_present(self):
         for rel in [

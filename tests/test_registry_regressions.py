@@ -259,7 +259,7 @@ class PermissionFlowTest(unittest.TestCase):
         core = next(e for e in entries if e["id"] == "agent-toolkit-core")
         digest = "ghcr.io/github/github-mcp-server@sha256:fbec75de11c255213fa08d80fb166abe73d851fff631c51c0079872967720699"
         self.assertEqual(core["permissions"]["mcp_images"].count(digest), 2)
-        self.assertFalse(validate.is_installable(core))
+        self.assertTrue(validate.is_installable(core))
 
     def test_personal_toolkit_plugin_pins_match_reviewed_tag_metadata(self):
         entries = validate.parse_registry(
@@ -271,7 +271,14 @@ class PermissionFlowTest(unittest.TestCase):
             self.assertEqual(plugin["source"]["ref"], "v1.51.1")
             self.assertEqual(plugin["source"]["sha"], expected_sha)
             self.assertEqual(plugin["version"], "1.51.1")
-            self.assertEqual(plugin["provenance"]["review"], "pending-initial-review")
+            self.assertEqual(plugin["provenance"]["review"], "approved")
+            self.assertEqual(plugin["provenance"]["reviewed_by"], "ulises-jeremias")
+            self.assertEqual(plugin["provenance"]["reviewed_at"], "2026-12-15")
+            self.assertEqual(plugin["provenance"]["reviewed_source_sha"], expected_sha)
+            self.assertEqual(
+                plugin["provenance"]["review_evidence"],
+                "https://github.com/veasel-labs/agent-toolkit/pull/22",
+            )
 
 
 class InvalidStructureTest(unittest.TestCase):
@@ -345,25 +352,24 @@ class BundledPluginTest(unittest.TestCase):
         self.assertEqual(essentials[0]["trust"], "first-party")
         self.assertEqual(essentials[0]["provenance"]["review"], "approved")
         core = next(e for e in entries if e["id"] == "agent-toolkit-core")
-        self.assertFalse(validate.is_installable(core))
+        self.assertTrue(validate.is_installable(core))
         self.assertEqual(core["permissions"]["shell"], "true")
         self.assertEqual(core["permissions"]["network"], "true")
 
-    def test_creative_studio_network_capability_is_disclosed_but_pending(self):
+    def test_creative_studio_network_capability_is_disclosed_and_approved(self):
         entries = validate.parse_registry(
             (ROOT / "registry" / "registry.yaml").read_text())
         creative = next(e for e in entries
                         if e["id"] == "agent-toolkit-creative-studio")
         self.assertEqual(creative["permissions"]["network"], "true")
-        self.assertEqual(creative["provenance"]["review"],
-                         "pending-initial-review")
-        self.assertFalse(validate.is_installable(creative))
+        self.assertEqual(creative["provenance"]["review"], "approved")
+        self.assertTrue(validate.is_installable(creative))
 
         catalog = generate.veasel_catalog(entries)
         generated = next(p for p in catalog["plugins"]
                          if p["id"] == "agent-toolkit-creative-studio")
         self.assertEqual(generated["permissions"]["network"], "true")
-        self.assertFalse(generated["installable"])
+        self.assertTrue(generated["installable"])
 
 
 class McpServerRegistryTest(unittest.TestCase):

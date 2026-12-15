@@ -12,6 +12,34 @@
   "plugins": [
     {
       "category": "productivity",
+      "description": "Core orchestration skills from the maintainer's personal toolkit, published into the Veasel catalog by reference \u2014 source stays in ulises-jeremias/agent-toolkit.",
+      "name": "agent-toolkit-core",
+      "source": {
+        "path": "plugins/agent-toolkit-core",
+        "ref": "v1.51.1",
+        "repo": "ulises-jeremias/agent-toolkit",
+        "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "source": "github"
+      },
+      "tags": [],
+      "version": "1.51.1"
+    },
+    {
+      "category": "productivity",
+      "description": "AI-native creative production skills driving real applications (Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg) with editable native projects preserved; published by reference from ulises-jeremias/agent-toolkit (ADR-046). Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.",
+      "name": "agent-toolkit-creative-studio",
+      "source": {
+        "path": "plugins/agent-toolkit-creative-studio",
+        "ref": "v1.51.1",
+        "repo": "ulises-jeremias/agent-toolkit",
+        "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "source": "github"
+      },
+      "tags": [],
+      "version": "1.51.1"
+    },
+    {
+      "category": "productivity",
       "description": "Minimal official plugin with the output-handshake skill; usable fully offline. See docs/OFFLINE_SKILLS.md.",
       "name": "veasel-essentials",
       "source": "./plugins/veasel-essentials",
