@@ -55,7 +55,7 @@
       ],
       "opt_in_required": true,
       "permissions": {
-        "allowed_roots": "[${CREATIVE_PROJECT_ROOT}; policy.py defaults unset env to XDG videos dir (~/Videos), literal unexpanded interpolation still requires client verification]",
+        "allowed_roots": "[${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/social-studio-xurl-audit.md)]",
         "credential_scopes": "[none declared; kdenlive-mcp policy.py strips non-allowlisted child env vars and accesses local project files]",
         "dangerous_permissions": "[]",
         "executables": "[uvx, kdenlive-mcp, python3 (optional skills/brag/scripts/analyze_music_cues.py)]",
@@ -81,6 +81,42 @@
         "ref": "v1.51.1",
         "repo": "ulises-jeremias/agent-toolkit",
         "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "type": "github"
+      },
+      "trust": "community",
+      "version": "1.51.1"
+    },
+    {
+      "id": "agent-toolkit-social-studio",
+      "installable": false,
+      "license": "MIT",
+      "mcp_servers": [],
+      "opt_in_required": true,
+      "permissions": {
+        "allowed_roots": "[]",
+        "credential_scopes": "[CLIENT_ID, CLIENT_SECRET; OAuth 2.0 PKCE tokens cached in ~/.xurl/auth.yml or OS keychain]",
+        "dangerous_permissions": "[]",
+        "executables": "[xurl]",
+        "hook_commands": "[]",
+        "hooks": "[]",
+        "mcp": "[x]",
+        "mcp_images": "[https://github.com/xdevplatform/xurl@fd307f8effa803f8f9963faffadd552402847908]",
+        "mutation_surface": "[stdio JSON-RPC bridge via xurl mcp to https://api.x.com/mcp; read/post/delete X API v2 tools; draft-only offline mode when credentials or credits absent; auto_reply_enabled false by default; upstream xurl has no server.json (see docs/reviews/social-studio-xurl-audit.md)]",
+        "network": "true",
+        "shell": "false"
+      },
+      "provenance": {
+        "review": "pending-initial-review",
+        "review_evidence": "docs/reviews/social-studio-xurl-audit.md",
+        "reviewed_by": null,
+        "submitted_by": "ulises-jeremias"
+      },
+      "review": "pending-initial-review",
+      "source": {
+        "path": "plugins/agent-toolkit-social-studio",
+        "ref": "d3a72c7e4f99d43c765df7a258b06fba45ee4b51",
+        "repo": "ulises-jeremias/agent-toolkit",
+        "sha": "d3a72c7e4f99d43c765df7a258b06fba45ee4b51",
         "type": "github"
       },
       "trust": "community",
