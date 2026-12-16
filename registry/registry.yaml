@@ -132,8 +132,8 @@ plugins:
       type: github
       repo: ulises-jeremias/agent-toolkit
       path: plugins/agent-toolkit-social-studio
-      ref: 71b88c7601a64e7a216bf8db56ab6d54d17d1ffa
-      sha: 71b88c7601a64e7a216bf8db56ab6d54d17d1ffa
+      ref: 3d484e084852dc462b5ac09f80223d5139bcc1ba
+      sha: 3d484e084852dc462b5ac09f80223d5139bcc1ba
     version: 1.51.1
     license: MIT
     provenance:
