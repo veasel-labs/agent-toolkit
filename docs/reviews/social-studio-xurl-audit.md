@@ -2,7 +2,7 @@
 
 - **Status:** `pending-initial-review` (submitted for official Veasel marketplace triage)
 - **Registry Entry:** `agent-toolkit-social-studio` (`version: 1.51.1`)
-- **Upstream Source:** `ulises-jeremias/agent-toolkit` @ `3d484e084852dc462b5ac09f80223d5139bcc1ba` (`plugins/agent-toolkit-social-studio`)
+- **Upstream Source:** `ulises-jeremias/agent-toolkit` @ `60d522b94fcf165f84a3efe220958a67d4d9f753` (`plugins/agent-toolkit-social-studio`)
 - **Submitted by:** `ulises-jeremias`
 - **Date:** `2026-12-16`
 
