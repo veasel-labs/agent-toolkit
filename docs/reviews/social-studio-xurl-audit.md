@@ -2,16 +2,17 @@
 
 - **Status:** `pending-initial-review` (submitted for official Veasel marketplace triage)
 - **Registry Entry:** `agent-toolkit-social-studio` (`version: 1.51.1`)
-- **Upstream Source:** `ulises-jeremias/agent-toolkit` @ `d3a72c7e4f99d43c765df7a258b06fba45ee4b51` (`plugins/agent-toolkit-social-studio`)
+- **Upstream Source:** `ulises-jeremias/agent-toolkit` @ `71b88c7601a64e7a216bf8db56ab6d54d17d1ffa` (`plugins/agent-toolkit-social-studio`)
 - **Submitted by:** `ulises-jeremias`
-- **Date:** `2026-12-15`
+- **Date:** `2026-12-16`
 
 ## 1. Included Surface (`plugins/agent-toolkit-social-studio`)
 
 - **Agent:** `community-manager` (`kind: specialist`)
-- **Skills (`5`):**
-  - `social/social-studio` (Social Studio orchestrator + `scripts/social_studio.py` lint/allowlist/cost/provenance CLI)
+- **Skills (`6`):**
+  - `social/social-studio` (Social Studio orchestrator + `scripts/social_studio.py` lint/allowlist/cost/YouTube quota/feedback sanitizer/revision-hash CLI)
   - `social/x-integration` (`xurl` OAuth 2.0 PKCE / Pay-Per-Use credits / Draft-Only fallback contract)
+  - `social/youtube-publishing` (YouTube Data API v3 resumable upload checkpoints, 10,000 units/day quota / 1,600-unit upload estimate, unverified-OAuth `private` diagnostic, TOCTOU revision hash, Draft-Only fallback)
   - `social/editorial-brand` (zero em-dash `—`/`--`, zero AI hype, claim-to-artifact grounding)
   - `social/campaign-ops` (Review Inbox approval gates, thread planning, no autonomous replies)
   - `social/growth-analytics` (engagement metrics, ROI/cost-per-impression tracking)

@@ -127,13 +127,13 @@ plugins:
     targets: [claude-code, cursor, veasel]  # codex/copilot: format not yet verified, not generated
   - id: agent-toolkit-social-studio
     name: Agent Toolkit Social Studio (personal collection)
-    description: AI-native Social Studio with project-aware Community Manager skills (social-studio, x-integration, editorial-brand, campaign-ops, growth-analytics), zero em-dash and zero AI-hype linting, fail-closed public-source allowlists, Review Inbox campaigns, and optional X (xurl) draft/publish MCP integration; published by reference from ulises-jeremias/agent-toolkit.
+    description: AI-native Social Studio with project-aware Community Manager skills (social-studio, x-integration, youtube-publishing, editorial-brand, campaign-ops, growth-analytics), zero em-dash and zero AI-hype linting, fail-closed public-source allowlists, Review Inbox campaigns with TOCTOU revision-hash gating, and optional X (xurl) & YouTube Data API v3 draft/publish integration; published by reference from ulises-jeremias/agent-toolkit.
     source:
       type: github
       repo: ulises-jeremias/agent-toolkit
       path: plugins/agent-toolkit-social-studio
-      ref: d3a72c7e4f99d43c765df7a258b06fba45ee4b51
-      sha: d3a72c7e4f99d43c765df7a258b06fba45ee4b51
+      ref: 71b88c7601a64e7a216bf8db56ab6d54d17d1ffa
+      sha: 71b88c7601a64e7a216bf8db56ab6d54d17d1ffa
     version: 1.51.1
     license: MIT
     provenance:

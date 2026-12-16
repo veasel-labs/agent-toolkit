@@ -114,9 +114,9 @@
       "review": "pending-initial-review",
       "source": {
         "path": "plugins/agent-toolkit-social-studio",
-        "ref": "d3a72c7e4f99d43c765df7a258b06fba45ee4b51",
+        "ref": "71b88c7601a64e7a216bf8db56ab6d54d17d1ffa",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "d3a72c7e4f99d43c765df7a258b06fba45ee4b51",
+        "sha": "71b88c7601a64e7a216bf8db56ab6d54d17d1ffa",
         "type": "github"
       },
       "trust": "community",
