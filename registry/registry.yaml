@@ -86,8 +86,8 @@ plugins:
       dangerous_permissions: []
     targets: [claude-code, veasel]
   - id: agent-toolkit-creative-studio
-    name: Agent Toolkit Creative Studio (personal collection)
-    description: AI-native creative production skills driving real applications (Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg) with editable native projects preserved; published by reference from ulises-jeremias/agent-toolkit (ADR-046). Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.
+    name: Creative Studio Plugin & Presets (community)
+    description: Veasel Plugin + Presets for AI-native creative production (skills, preset prompts, and Kdenlive MCP driving editable native projects across Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg). Standalone with zero ~/.ai-workspace or studios/*.json dependency; published by reference from ulises-jeremias/agent-toolkit. Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.
     source:
       type: github
       repo: ulises-jeremias/agent-toolkit
@@ -126,8 +126,8 @@ plugins:
         package_digest: 9abcf9474a434f2e00a9c458f0ff70c92fbc16d8
     targets: [claude-code, cursor, veasel]  # codex/copilot: format not yet verified, not generated
   - id: agent-toolkit-social-studio
-    name: Agent Toolkit Social Studio (personal collection)
-    description: AI-native Social Studio with project-aware Community Manager skills (social-studio, x-integration, youtube-publishing, editorial-brand, campaign-ops, growth-analytics), zero em-dash and zero AI-hype linting, fail-closed public-source allowlists, Review Inbox campaigns with TOCTOU revision-hash gating, and optional X (xurl) & YouTube Data API v3 draft/publish integration; published by reference from ulises-jeremias/agent-toolkit.
+    name: Social Studio Plugin & Presets (community)
+    description: Veasel Plugin + Presets for community and editorial workflows (skills, preset prompts, zero em-dash and zero AI-hype linting, fail-closed public-source allowlists, revision-hash review gating, and optional X xurl & YouTube Data API v3 draft/publish MCP integration). Standalone with zero ~/.ai-workspace, studios/*.json, or brands/ulises.yaml dependency; published by reference from ulises-jeremias/agent-toolkit.
     source:
       type: github
       repo: ulises-jeremias/agent-toolkit
