@@ -15,7 +15,7 @@ supply-chain audit rules:
   `review: pending-*`, never listed in generated manifests.
 - **Trust tiers:** `first-party` (this repo's `plugins/`), `verified`
   (reviewed external, pinned), `community` (listed with explicit
-  opt-in warning in the Veasel Library), `experimental` (never listed
+  opt-in warning in Veasel's `/settings -> Plugins` browser), `experimental` (never listed
   by default). Tiers gate manifest generation, not just display.
 - **First-party owner exception:** the repository owner can approve a
   bundled first-party entry only after an explicit public owner decision
@@ -24,7 +24,7 @@ supply-chain audit rules:
   never as independent review. Community entries still require a distinct
   maintainer.
 - **Permission declaration.** Entries declare `shell`, `network`,
-  `mcp`, `hooks`, and `dangerous_permissions`. Veasel's Library shows
+  `mcp`, `hooks`, and `dangerous_permissions`. Veasel's `/settings -> Plugins` browser shows
   exactly this surface at install time and the Veasel runtime enforces it;
   the catalog can narrow but never widen what a plugin asks for.
 - **Executable and mutation audit.** Any entry that declares an MCP server
@@ -53,7 +53,7 @@ supply-chain audit rules:
   `scripts/validate_registry.py --resolve` fetches each declared `server.json`
   and verifies the SHA-256 digest, `name`, `version`, optional `$schema`, and
   `packages`/`remotes` surface fail-closed. Verified `mcp_servers` metadata is
-  exported to `generated/veasel-catalog.json` for Veasel Desktop Library
+  exported to `generated/veasel-catalog.json` for Veasel `/settings -> Plugins`
   provenance display, and never bypasses independent maintainer review.
 - **Drift detection.** A scheduled job (issue tracked in this repo)
   compares pinned SHAs against upstream semantic-version tags and plugin

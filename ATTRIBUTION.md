@@ -7,7 +7,7 @@ source byte-for-byte) from:
 - Source commit: `ec993aa514bf47a28abf728a6621dbe349df72b1`
 - Copied paths:
   - `schemas/agent-plugins/1.0.0/{plugin,mcp}.schema.json` → `schemas/agent-plugins/1.0.0/`
-  - `schemas/{products.schema.yaml,upstream.schema.json,upstream-lock.schema.json,install-receipt.schema.json,release-manifest.schema.json}` → `schemas/`
+  - `schemas/{products.schema.yaml,upstream.schema.json,upstream-lock.schema.json,install-receipt.schema.json}` → `schemas/` (legacy `release-manifest.schema.json` removed as CLI-release-only)
   - `distributions/products.yaml` → `distributions-products.reference.yaml` (reference only; official Veasel products are curated separately)
   - `capabilities/targets/registry.yaml` → `targets-registry.reference.yaml` (reference only)
   - `LICENSE` → `LICENSE`

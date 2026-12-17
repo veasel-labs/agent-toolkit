@@ -3,7 +3,7 @@
 Veasel ships a minimal skill set inside `veasel-labs/veasel` itself so a
 fresh install works with zero network and zero catalog access. The set
 is intentionally tiny; everything else installs from this catalog via
-the Library (veasel-labs/veasel#706).
+Veasel's `/settings -> Plugins` browser.
 
 | Skill | Source | Why bundled |
 | --- | --- | --- |

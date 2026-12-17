@@ -26,7 +26,7 @@
     },
     {
       "category": "productivity",
-      "description": "AI-native creative production skills driving real applications (Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg) with editable native projects preserved; published by reference from ulises-jeremias/agent-toolkit (ADR-046). Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.",
+      "description": "Veasel Plugin + Presets for AI-native creative production (skills, preset prompts, and Kdenlive MCP driving editable native projects across Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg). Standalone with zero ~/.ai-workspace or studios/*.json dependency; published by reference from ulises-jeremias/agent-toolkit. Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.",
       "name": "agent-toolkit-creative-studio",
       "source": {
         "path": "plugins/agent-toolkit-creative-studio",

@@ -36,7 +36,7 @@ sources), tightened with this repo's provenance rules.
    repo and follow the same manifest + test rules.
 5. **Revocation.** A plugin can be yanked by PR setting
    `review: revoked` with a reason; generated manifests stop offering
-   it, installed copies are flagged in the Veasel Library, never
+   it, installed copies are flagged in Veasel's `/settings -> Plugins` browser, never
    silently removed.
 6. **Security reports** go through GitHub private vulnerability
    reporting on this repo; runtime/session security bugs belong to
