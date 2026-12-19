@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Generated from registry/registry.yaml by scripts/generate_manifests.py \u2014 do not hand-edit.",
+    "description": "Generated from registry/registry.yaml by scripts/generate_manifests.py; do not hand-edit.",
     "pluginRoot": "./plugins",
     "version": "0.1.0"
   },
@@ -10,34 +10,6 @@
     "url": "https://github.com/veasel-labs"
   },
   "plugins": [
-    {
-      "category": "productivity",
-      "description": "Core orchestration skills from the maintainer's personal toolkit, published into the Veasel catalog by reference \u2014 source stays in ulises-jeremias/agent-toolkit.",
-      "name": "agent-toolkit-core",
-      "source": {
-        "path": "plugins/agent-toolkit-core",
-        "ref": "v1.51.1",
-        "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
-        "source": "github"
-      },
-      "tags": [],
-      "version": "1.51.1"
-    },
-    {
-      "category": "productivity",
-      "description": "Veasel Plugin + Presets for AI-native creative production (skills, preset prompts, and Kdenlive MCP driving editable native projects across Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg). Standalone with zero ~/.ai-workspace or studios/*.json dependency; published by reference from ulises-jeremias/agent-toolkit. Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.",
-      "name": "agent-toolkit-creative-studio",
-      "source": {
-        "path": "plugins/agent-toolkit-creative-studio",
-        "ref": "v1.51.1",
-        "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
-        "source": "github"
-      },
-      "tags": [],
-      "version": "1.51.1"
-    },
     {
       "category": "productivity",
       "description": "Minimal official plugin with the output-handshake skill; usable fully offline. See docs/OFFLINE_SKILLS.md.",

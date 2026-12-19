@@ -58,7 +58,7 @@ def marketplace(entries, name):
         "name": name,
         "owner": {"name": "veasel-labs", "url": "https://github.com/veasel-labs"},
         "metadata": {
-            "description": "Generated from registry/registry.yaml by scripts/generate_manifests.py — do not hand-edit.",
+            "description": "Generated from registry/registry.yaml by scripts/generate_manifests.py; do not hand-edit.",
             "version": "0.1.0",
             "pluginRoot": "./plugins",
         },

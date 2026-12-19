@@ -249,36 +249,40 @@ class PermissionFlowTest(unittest.TestCase):
     def test_live_external_mcp_entries_record_audit_fields(self):
         entries = validate.parse_registry(
             (ROOT / "registry" / "registry.yaml").read_text())
-        for plugin_id in ("agent-toolkit-core", "agent-toolkit-creative-studio"):
+        for plugin_id in ("agent-toolkit-core", "agent-toolkit-creative-studio",
+                          "agent-toolkit-social-studio"):
             plugin = next(e for e in entries if e["id"] == plugin_id)
             permissions = plugin["permissions"]
             for key in ("executables", "mcp_images", "credential_scopes", "mutation_surface"):
                 self.assertTrue(permissions.get(key), f"{plugin_id}: missing {key}")
             if plugin_id.endswith("creative-studio"):
                 self.assertIn("CREATIVE_PROJECT_ROOT", permissions["allowed_roots"])
+                self.assertIn("pxl-pixel-art", permissions["executables"])
         core = next(e for e in entries if e["id"] == "agent-toolkit-core")
         digest = "ghcr.io/github/github-mcp-server@sha256:fbec75de11c255213fa08d80fb166abe73d851fff631c51c0079872967720699"
         self.assertEqual(core["permissions"]["mcp_images"].count(digest), 2)
-        self.assertTrue(validate.is_installable(core))
+        self.assertFalse(validate.is_installable(core))
 
-    def test_personal_toolkit_plugin_pins_match_reviewed_tag_metadata(self):
+    def test_personal_toolkit_plugin_pins_match_upstream_head_and_fail_closed(self):
         entries = validate.parse_registry(
             (ROOT / "registry" / "registry.yaml").read_text())
-        expected_sha = "907fe81e08bd86d396c7410597ebf41939836d40"
-        for plugin_id in ("agent-toolkit-core", "agent-toolkit-creative-studio"):
+        expected_sha = "b0321b1560affc69886a3437c24b26bea67be570"
+        expected_reviews = {
+            "agent-toolkit-core": ("pending-update-review", "docs/reviews/b0321b15-security-audit.md"),
+            "agent-toolkit-creative-studio": ("pending-update-review", "docs/reviews/b0321b15-security-audit.md"),
+            "agent-toolkit-social-studio": ("pending-initial-review", "docs/reviews/social-studio-xurl-audit.md"),
+            "agent-toolkit-craft": ("pending-initial-review", "docs/reviews/b0321b15-security-audit.md"),
+        }
+        for plugin_id, (expected_review, expected_evidence) in expected_reviews.items():
             plugin = next(e for e in entries if e["id"] == plugin_id)
             self.assertEqual(plugin["source"]["repo"], "ulises-jeremias/agent-toolkit")
-            self.assertEqual(plugin["source"]["ref"], "v1.51.1")
+            self.assertEqual(plugin["source"]["ref"], expected_sha)
             self.assertEqual(plugin["source"]["sha"], expected_sha)
             self.assertEqual(plugin["version"], "1.51.1")
-            self.assertEqual(plugin["provenance"]["review"], "approved")
-            self.assertEqual(plugin["provenance"]["reviewed_by"], "ulises-jeremias")
-            self.assertEqual(plugin["provenance"]["reviewed_at"], "2026-12-15")
-            self.assertEqual(plugin["provenance"]["reviewed_source_sha"], expected_sha)
-            self.assertEqual(
-                plugin["provenance"]["review_evidence"],
-                "https://github.com/veasel-labs/agent-toolkit/pull/22",
-            )
+            self.assertEqual(plugin["provenance"]["review"], expected_review)
+            self.assertIsNone(plugin["provenance"]["reviewed_by"])
+            self.assertEqual(plugin["provenance"]["review_evidence"], expected_evidence)
+            self.assertFalse(validate.is_installable(plugin))
 
 
 class InvalidStructureTest(unittest.TestCase):
@@ -352,24 +356,35 @@ class BundledPluginTest(unittest.TestCase):
         self.assertEqual(essentials[0]["trust"], "first-party")
         self.assertEqual(essentials[0]["provenance"]["review"], "approved")
         core = next(e for e in entries if e["id"] == "agent-toolkit-core")
-        self.assertTrue(validate.is_installable(core))
+        self.assertFalse(validate.is_installable(core))
         self.assertEqual(core["permissions"]["shell"], "true")
         self.assertEqual(core["permissions"]["network"], "true")
 
-    def test_creative_studio_network_capability_is_disclosed_and_approved(self):
+    def test_creative_studio_network_capability_is_disclosed_pending_review(self):
         entries = validate.parse_registry(
             (ROOT / "registry" / "registry.yaml").read_text())
         creative = next(e for e in entries
                         if e["id"] == "agent-toolkit-creative-studio")
         self.assertEqual(creative["permissions"]["network"], "true")
-        self.assertEqual(creative["provenance"]["review"], "approved")
-        self.assertTrue(validate.is_installable(creative))
+        self.assertEqual(creative["provenance"]["review"], "pending-update-review")
+        self.assertFalse(validate.is_installable(creative))
 
         catalog = generate.veasel_catalog(entries)
         generated = next(p for p in catalog["plugins"]
                          if p["id"] == "agent-toolkit-creative-studio")
         self.assertEqual(generated["permissions"]["network"], "true")
-        self.assertTrue(generated["installable"])
+        self.assertFalse(generated["installable"])
+
+    def test_craft_plugin_is_read_only_and_pending_review(self):
+        entries = validate.parse_registry(
+            (ROOT / "registry" / "registry.yaml").read_text())
+        craft = next(e for e in entries if e["id"] == "agent-toolkit-craft")
+        self.assertEqual(craft["permissions"]["shell"], "false")
+        self.assertEqual(craft["permissions"]["network"], "false")
+        self.assertEqual(craft["permissions"]["mcp"], "[]")
+        self.assertEqual(craft["permissions"]["hooks"], "[]")
+        self.assertEqual(craft["provenance"]["review"], "pending-initial-review")
+        self.assertFalse(validate.is_installable(craft))
 
 
 class McpServerRegistryTest(unittest.TestCase):
