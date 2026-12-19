@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -42,6 +43,11 @@ HTTPS_URL_RE = re.compile(r"^https://\S+$")
 GITHUB_RAW_URL_RE = re.compile(r"^https://raw\.githubusercontent\.com/[^/]+/[^/]+/([^/]+)/.+$")
 GITHUB_BLOB_URL_RE = re.compile(r"^https://github\.com/[^/]+/[^/]+/blob/([^/]+)/.+$")
 TEMPLATE_PLACEHOLDER_RE = re.compile(r"\$\{[^}]+\}")
+SKILL_IMPORT_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+SKILL_IMPORT_REVIEW_STATES = {"unreviewed", "pending-initial-review", "approved", "revoked"}
+SKILL_IMPORT_FILESYSTEM_SCOPES = {"none", "workspace-read", "workspace-write"}
+SKILL_IMPORT_SOURCE_TYPES = {"url", "github", "git-subdir"}
+MUTABLE_REFS = {"main", "master", "latest", "HEAD", ""}
 MCP_SERVER_KEYS = (
     "name", "version", "server_json_url", "server_json_sha256",
     "registry_schema", "package_digest",
@@ -346,6 +352,207 @@ def validate_entries(entries, resolved=None, resolved_mcp_servers=None):
     return errors
 
 
+def validate_skill_import_manifest(manifest):
+    """Fail-closed validator for URL skill import manifests."""
+    errors = []
+    if not isinstance(manifest, dict):
+        return ["skill import manifest must be a JSON object"]
+
+    required_keys = (
+        "schema_version",
+        "source_url",
+        "ref",
+        "resolved_sha",
+        "skill_name",
+        "content_sha256",
+        "permissions",
+        "script_execution",
+        "provenance",
+    )
+    allowed_keys = set(required_keys)
+    unknown = sorted(set(manifest.keys()) - allowed_keys)
+    if unknown:
+        errors.append(f"unexpected top-level field(s): {', '.join(unknown)}")
+    for key in required_keys:
+        if key not in manifest:
+            errors.append(f"missing required field: {key}")
+
+    if "schema_version" in manifest:
+        sv = manifest["schema_version"]
+        if type(sv) is not int or sv != 1:
+            errors.append(f"schema_version must be integer 1, got {sv!r}")
+
+    if "source_url" in manifest:
+        url = manifest["source_url"]
+        if not isinstance(url, str) or not HTTPS_URL_RE.fullmatch(url):
+            errors.append("source_url must be an https:// URL without whitespace")
+        else:
+            parsed = urllib.parse.urlparse(url)
+            if parsed.scheme != "https" or not parsed.hostname:
+                errors.append("source_url must be a valid https:// URL with hostname")
+            if parsed.username is not None or parsed.password is not None:
+                errors.append("source_url must not contain embedded credentials")
+            gh_match = GITHUB_RAW_URL_RE.fullmatch(url) or GITHUB_BLOB_URL_RE.fullmatch(url)
+            if gh_match and gh_match.group(1) in MUTABLE_REFS:
+                errors.append(
+                    f"source_url GitHub ref must be pinned, not mutable branch {gh_match.group(1)!r}"
+                )
+
+    if "ref" in manifest:
+        ref = manifest["ref"]
+        if not isinstance(ref, str) or not ref:
+            errors.append("ref must be a non-empty string")
+        else:
+            if ref in MUTABLE_REFS:
+                errors.append(f"ref must be an immutable tag or commit, not {ref!r}")
+            if TEMPLATE_PLACEHOLDER_RE.search(ref):
+                errors.append(f"ref must not contain template placeholders ({ref!r})")
+            if re.search(r"\s", ref):
+                errors.append("ref must not contain whitespace")
+
+    if "resolved_sha" in manifest:
+        rsha = manifest["resolved_sha"]
+        if not isinstance(rsha, str) or not is_valid_commit_sha(rsha):
+            errors.append("resolved_sha must be a non-zero 40-char lowercase hex commit SHA")
+
+    if "skill_name" in manifest:
+        sname = manifest["skill_name"]
+        if (
+            not isinstance(sname, str)
+            or not (1 <= len(sname) <= 64)
+            or not ID_RE.fullmatch(sname)
+        ):
+            errors.append("skill_name must be kebab-case (1-64 chars)")
+
+    if "content_sha256" in manifest:
+        digest = manifest["content_sha256"]
+        if (
+            not isinstance(digest, str)
+            or not SKILL_IMPORT_SHA256_RE.fullmatch(digest)
+            or set(digest) == {"0"}
+        ):
+            errors.append("content_sha256 must be a non-zero 64-char lowercase hex SHA-256 digest")
+
+    if "script_execution" in manifest and manifest["script_execution"] != "denied":
+        errors.append("script_execution must be 'denied' for URL-imported skills")
+
+    prov = manifest.get("provenance")
+    review_status = None
+    if "provenance" in manifest:
+        if not isinstance(prov, dict):
+            errors.append("provenance must be an object")
+        else:
+            prov_required = ("imported_at", "review_status", "unreviewed_accepted")
+            prov_allowed = {
+                "imported_at",
+                "imported_by",
+                "review_status",
+                "unreviewed_accepted",
+                "reviewed_by",
+                "reviewed_at",
+                "review_evidence",
+                "source_type",
+            }
+            prov_unknown = sorted(set(prov.keys()) - prov_allowed)
+            if prov_unknown:
+                errors.append(f"unexpected provenance field(s): {', '.join(prov_unknown)}")
+            for key in prov_required:
+                if key not in prov:
+                    errors.append(f"provenance.{key} is required")
+            imported_at = prov.get("imported_at")
+            if "imported_at" in prov and (not isinstance(imported_at, str) or not imported_at.strip()):
+                errors.append("provenance.imported_at must be a non-empty timestamp string")
+            if "imported_by" in prov and (
+                not isinstance(prov["imported_by"], str) or not prov["imported_by"].strip()
+            ):
+                errors.append("provenance.imported_by must be a non-empty string")
+            review_status = prov.get("review_status")
+            if "review_status" in prov:
+                if review_status not in SKILL_IMPORT_REVIEW_STATES:
+                    errors.append(
+                        f"provenance.review_status must be one of {sorted(SKILL_IMPORT_REVIEW_STATES)}"
+                    )
+                elif review_status == "revoked":
+                    errors.append("provenance.review_status='revoked' skills must not be imported")
+            unreviewed_accepted = prov.get("unreviewed_accepted")
+            if "unreviewed_accepted" in prov and type(unreviewed_accepted) is not bool:
+                errors.append("provenance.unreviewed_accepted must be a boolean")
+            if (
+                review_status in ("unreviewed", "pending-initial-review")
+                and unreviewed_accepted is not True
+            ):
+                errors.append(
+                    "unreviewed URL skill import requires provenance.unreviewed_accepted=true"
+                )
+            if review_status == "approved":
+                reviewed_by = prov.get("reviewed_by")
+                if not isinstance(reviewed_by, str) or not reviewed_by.strip():
+                    errors.append("approved skill import manifest requires provenance.reviewed_by")
+            if "reviewed_at" in prov and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(prov["reviewed_at"])):
+                errors.append("provenance.reviewed_at must use YYYY-MM-DD format")
+            if "review_evidence" in prov:
+                ev = prov["review_evidence"]
+                if not isinstance(ev, str) or not HTTPS_URL_RE.fullmatch(ev):
+                    errors.append("provenance.review_evidence must be an https:// URL")
+            if "source_type" in prov and prov["source_type"] not in SKILL_IMPORT_SOURCE_TYPES:
+                errors.append(
+                    f"provenance.source_type must be one of {sorted(SKILL_IMPORT_SOURCE_TYPES)}"
+                )
+
+    if "permissions" in manifest:
+        perms = manifest["permissions"]
+        if not isinstance(perms, dict):
+            errors.append("permissions must be an object")
+        else:
+            perm_allowed = {
+                "shell",
+                "network",
+                "filesystem",
+                "allowed_tools",
+                "dangerous_permissions",
+            }
+            perm_unknown = sorted(set(perms.keys()) - perm_allowed)
+            if perm_unknown:
+                errors.append(f"unexpected permissions field(s): {', '.join(perm_unknown)}")
+            for flag in ("shell", "network"):
+                if flag not in perms:
+                    errors.append(f"permissions.{flag} is required")
+                elif type(perms[flag]) is not bool:
+                    errors.append(f"permissions.{flag} must be a boolean")
+            if "filesystem" in perms and perms["filesystem"] not in SKILL_IMPORT_FILESYSTEM_SCOPES:
+                errors.append(
+                    f"permissions.filesystem must be one of {sorted(SKILL_IMPORT_FILESYSTEM_SCOPES)}"
+                )
+            if "allowed_tools" in perms:
+                tools = perms["allowed_tools"]
+                if not isinstance(tools, list) or any(
+                    not isinstance(t, str) or not t.strip() for t in tools
+                ):
+                    errors.append("permissions.allowed_tools must be a list of non-empty strings")
+            if "dangerous_permissions" in perms:
+                dp = perms["dangerous_permissions"]
+                if not isinstance(dp, list) or any(
+                    not isinstance(item, str) or not item.strip() for item in dp
+                ):
+                    errors.append(
+                        "permissions.dangerous_permissions must be a list of non-empty strings"
+                    )
+                elif dp and review_status != "approved":
+                    errors.append(
+                        "permissions.dangerous_permissions must be empty for unapproved URL skill imports"
+                    )
+
+    return errors
+
+
+def validate_skill_import_manifest_file(path):
+    try:
+        data = json.loads(pathlib.Path(path).read_text())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return [f"{path}: invalid JSON skill import manifest ({exc})"]
+    return [f"{path}: {err}" for err in validate_skill_import_manifest(data)]
+
+
 def fetch_mcp_server_json(url, timeout=15):
     """Fetch raw server.json bytes over HTTPS; returns None on failure."""
     if not HTTPS_URL_RE.fullmatch(url or ""):
@@ -387,7 +594,21 @@ def resolve_upstream(entry):
 
 
 def main():
-    resolve = "--resolve" in sys.argv
+    args = sys.argv[1:]
+    if "--skill-import-manifest" in args:
+        idx = args.index("--skill-import-manifest")
+        if idx + 1 >= len(args):
+            print("error: --skill-import-manifest requires a file path", file=sys.stderr)
+            return 1
+        manifest_path = args[idx + 1]
+        errors = validate_skill_import_manifest_file(manifest_path)
+        for err in errors:
+            print(f"error: {err}", file=sys.stderr)
+        if errors:
+            return 1
+        print(f"skill import manifest valid: {manifest_path}")
+        return 0
+    resolve = "--resolve" in args
     entries = parse_registry((ROOT / "registry" / "registry.yaml").read_text())
     resolved = None
     resolved_mcp_servers = None
@@ -435,6 +656,14 @@ def main():
                 if isinstance(src, dict) and src.get("source") == "github":
                     if src.get("sha") != entry["source"].get("sha"):
                         errors.append(f"{entry['id']}: marketplace sha drifts from registry")
+    skill_schema_path = ROOT / "schemas" / "skill-import-manifest.schema.json"
+    if skill_schema_path.is_file():
+        try:
+            skill_schema = json.loads(skill_schema_path.read_text())
+            if not isinstance(skill_schema, dict) or "required" not in skill_schema:
+                errors.append("schemas/skill-import-manifest.schema.json must be a JSON Schema object")
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"schemas/skill-import-manifest.schema.json is invalid JSON ({exc})")
     for err in errors:
         print(f"error: {err}", file=sys.stderr)
     if errors:

@@ -91,7 +91,12 @@ def veasel_catalog(entries):
             # approval to its exact upstream source.
             "provenance": e.get("provenance", {}),
         })
-    return {"name": "veasel", "version": 1, "plugins": plugins}
+    return {
+        "name": "veasel",
+        "version": 1,
+        "skill_import_schema": "schemas/skill-import-manifest.schema.json",
+        "plugins": plugins,
+    }
 
 
 def targets(entries):
