@@ -1,4 +1,4 @@
-# Veasel community plugin registry — Git-backed, review-gated.
+# Veasel community plugin registry: Git-backed, review-gated.
 #
 # Each entry points at an EXTERNALLY maintained plugin; this repo never
 # copies community plugin source. Provenance is pinned by commit SHA
@@ -24,37 +24,34 @@ version: 1
 plugins:
   - id: agent-toolkit-core
     name: Agent Toolkit Core (personal collection)
-    description: Core orchestration skills from the maintainer's personal toolkit, published into the Veasel catalog by reference — source stays in ulises-jeremias/agent-toolkit.
+    description: Core orchestration skills from the maintainer's personal toolkit, published into the Veasel catalog by reference (source stays in ulises-jeremias/agent-toolkit).
     source:
       type: github
       repo: ulises-jeremias/agent-toolkit
       path: plugins/agent-toolkit-core
-      ref: v1.51.1
-      sha: 907fe81e08bd86d396c7410597ebf41939836d40
+      ref: b0321b1560affc69886a3437c24b26bea67be570
+      sha: b0321b1560affc69886a3437c24b26bea67be570
     version: 1.51.1
     license: MIT
     provenance:
       submitted_by: ulises-jeremias
-      reviewed_by: ulises-jeremias
-      review: approved
-      reviewed_at: 2026-12-15
-      reviewed_source_sha: 907fe81e08bd86d396c7410597ebf41939836d40
-      review_evidence: https://github.com/veasel-labs/agent-toolkit/pull/22
-      # Founder sign-off on docs/reviews/v1.51.1-security-audit.md (2026-12-15)
+      reviewed_by: null
+      review: pending-update-review
+      review_evidence: docs/reviews/b0321b15-security-audit.md
     trust: community
     permissions:
       # The pinned plugin starts a SessionStart command hook and its GitHub
       # MCP server needs network access; full upstream surface reviewed in
-      # docs/reviews/v1.51.1-security-audit.md.
+      # docs/reviews/b0321b15-security-audit.md.
       shell: true
       network: true
       mcp: [github]
       hooks: [session-start-context]
       dangerous_permissions: []
       executables: [bash, docker, ghcr.io/github/github-mcp-server]
-      # Both MCP client configs at v1.51.1 pin the same digest and pass
-      # GITHUB_READ_ONLY=1. Security audit recorded in
-      # docs/reviews/v1.51.1-security-audit.md and signed off by ulises-jeremias.
+      # Both MCP client configs at b0321b15 pin the same digest and pass
+      # GITHUB_READ_ONLY=1. Pre-review dossier recorded in
+      # docs/reviews/b0321b15-security-audit.md awaiting independent sign-off.
       mcp_images: [mcp.json=ghcr.io/github/github-mcp-server@sha256:fbec75de11c255213fa08d80fb166abe73d851fff631c51c0079872967720699, .mcp.json=ghcr.io/github/github-mcp-server@sha256:fbec75de11c255213fa08d80fb166abe73d851fff631c51c0079872967720699]
       credential_scopes: [GITHUB_PERSONAL_ACCESS_TOKEN; PAT scopes are supplied by the user and are not constrained by the plugin]
       mutation_surface: [Both mcp.json and .mcp.json set GITHUB_READ_ONLY=1, though PAT scopes remain user-supplied and unconstrained by the plugin]
@@ -87,23 +84,20 @@ plugins:
     targets: [claude-code, veasel]
   - id: agent-toolkit-creative-studio
     name: Creative Studio Plugin & Presets (community)
-    description: Veasel Plugin + Presets for AI-native creative production (skills, preset prompts, and Kdenlive MCP driving editable native projects across Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg). Standalone with zero ~/.ai-workspace or studios/*.json dependency; published by reference from ulises-jeremias/agent-toolkit. Experimental; Kdenlive path host-verified, other app MCPs documented as experimental upstream.
+    description: Veasel Plugin + Presets for AI-native creative production (skills, preset prompts, and Kdenlive MCP driving editable native projects across Kdenlive, Blender, GIMP/Krita/Inkscape, OBS, REAPER, FFmpeg). Standalone with zero ~/.ai-workspace or studios/*.json dependency; published by reference from ulises-jeremias/agent-toolkit. Experimental upstream stability; Kdenlive path host-verified, bundles optional brag audio script and pxl-pixel-art engine (--trust-art).
     source:
       type: github
       repo: ulises-jeremias/agent-toolkit
       path: plugins/agent-toolkit-creative-studio
-      ref: v1.51.1
-      sha: 907fe81e08bd86d396c7410597ebf41939836d40
+      ref: b0321b1560affc69886a3437c24b26bea67be570
+      sha: b0321b1560affc69886a3437c24b26bea67be570
     version: 1.51.1
     license: MIT
     provenance:
       submitted_by: ulises-jeremias
-      reviewed_by: ulises-jeremias
-      review: approved
-      reviewed_at: 2026-12-15
-      reviewed_source_sha: 907fe81e08bd86d396c7410597ebf41939836d40
-      review_evidence: https://github.com/veasel-labs/agent-toolkit/pull/22
-      # Founder sign-off on docs/reviews/v1.51.1-security-audit.md (2026-12-15)
+      reviewed_by: null
+      review: pending-update-review
+      review_evidence: docs/reviews/b0321b15-security-audit.md
     trust: community
     permissions:
       shell: true
@@ -111,11 +105,11 @@ plugins:
       mcp: [kdenlive]
       hooks: []
       dangerous_permissions: []
-      executables: [uvx, kdenlive-mcp, python3 (optional skills/brag/scripts/analyze_music_cues.py)]
-      mcp_images: [git+https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8#kdenlive-mcp]
+      executables: [kdenlive-mcp, ffmpeg, node (skills/pxl-pixel-art/bin/pxl.js with --trust-art gate), python3 (optional skills/brag/scripts/analyze_music_cues.py)]
+      mcp_images: [kdenlive-mcp on PATH (mcp.json at b0321b15 invokes bare kdenlive-mcp without uvx git pin; upstream mcp/registry/kdenlive.yaml & mcp_servers pin https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8)]
       credential_scopes: [none declared; kdenlive-mcp policy.py strips non-allowlisted child env vars and accesses local project files]
-      mutation_surface: [read/edit/render Kdenlive project files via pre-release 1.0.0rc3.dev0 server; plugin also bundles optional brag audio analysis script (see docs/reviews/v1.51.1-security-audit.md)]
-      allowed_roots: [${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/social-studio-xurl-audit.md)]
+      mutation_surface: [read/edit/render Kdenlive project files via kdenlive-mcp (1.0.0rc3.dev0); plugin also bundles skills/pxl-pixel-art Node TS engine (trusted executable .px.js art in host-reachable vm, requires --trust-art) and optional brag analyze_music_cues.py script (see docs/reviews/b0321b15-security-audit.md)]
+      allowed_roots: [${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/b0321b15-security-audit.md)]
       hook_commands: []
     mcp_servers:
       - name: io.github.mhbxyz/kdenlive-mcp
@@ -132,8 +126,8 @@ plugins:
       type: github
       repo: ulises-jeremias/agent-toolkit
       path: plugins/agent-toolkit-social-studio
-      ref: 60d522b94fcf165f84a3efe220958a67d4d9f753
-      sha: 60d522b94fcf165f84a3efe220958a67d4d9f753
+      ref: b0321b1560affc69886a3437c24b26bea67be570
+      sha: b0321b1560affc69886a3437c24b26bea67be570
     version: 1.51.1
     license: MIT
     provenance:
@@ -152,6 +146,36 @@ plugins:
       mcp_images: [https://github.com/xdevplatform/xurl@fd307f8effa803f8f9963faffadd552402847908]
       credential_scopes: [CLIENT_ID, CLIENT_SECRET; OAuth 2.0 PKCE tokens cached in ~/.xurl/auth.yml or OS keychain]
       mutation_surface: [stdio JSON-RPC bridge via xurl mcp to https://api.x.com/mcp; read/post/delete X API v2 tools; draft-only offline mode when credentials or credits absent; auto_reply_enabled false by default; upstream xurl has no server.json (see docs/reviews/social-studio-xurl-audit.md)]
+      allowed_roots: []
+      hook_commands: []
+    targets: [claude-code, cursor, veasel]  # codex/copilot: format not yet verified, not generated
+  - id: agent-toolkit-craft
+    name: Agent Toolkit Craft (community)
+    description: Writing quality, evaluation, and change-safety skills (arena, blast-radius, deslop, evals, unslop) published into the Veasel catalog by reference from ulises-jeremias/agent-toolkit. Standalone with zero ~/.ai-workspace dependency, zero bundled scripts, and zero MCP servers.
+    source:
+      type: github
+      repo: ulises-jeremias/agent-toolkit
+      path: plugins/agent-toolkit-craft
+      ref: b0321b1560affc69886a3437c24b26bea67be570
+      sha: b0321b1560affc69886a3437c24b26bea67be570
+    version: 1.51.1
+    license: MIT
+    provenance:
+      submitted_by: ulises-jeremias
+      reviewed_by: null
+      review: pending-initial-review
+      review_evidence: docs/reviews/b0321b15-security-audit.md
+    trust: community
+    permissions:
+      shell: false
+      network: false
+      mcp: []
+      hooks: []
+      dangerous_permissions: []
+      executables: []
+      mcp_images: []
+      credential_scopes: []
+      mutation_surface: [instruction-only Markdown skills (arena, blast-radius, deslop, evals, unslop); zero bundled executable scripts, hooks, or MCP servers]
       allowed_roots: []
       hook_commands: []
     targets: [claude-code, cursor, veasel]  # codex/copilot: format not yet verified, not generated

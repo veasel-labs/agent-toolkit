@@ -3,7 +3,7 @@
   "plugins": [
     {
       "id": "agent-toolkit-core",
-      "installable": true,
+      "installable": false,
       "license": "MIT",
       "mcp_servers": [],
       "opt_in_required": true,
@@ -21,19 +21,53 @@
         "shell": "true"
       },
       "provenance": {
-        "review": "approved",
-        "review_evidence": "https://github.com/veasel-labs/agent-toolkit/pull/22",
-        "reviewed_at": "2026-12-15",
-        "reviewed_by": "ulises-jeremias",
-        "reviewed_source_sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "review": "pending-update-review",
+        "review_evidence": "docs/reviews/b0321b15-security-audit.md",
+        "reviewed_by": null,
         "submitted_by": "ulises-jeremias"
       },
-      "review": "approved",
+      "review": "pending-update-review",
       "source": {
         "path": "plugins/agent-toolkit-core",
-        "ref": "v1.51.1",
+        "ref": "b0321b1560affc69886a3437c24b26bea67be570",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "sha": "b0321b1560affc69886a3437c24b26bea67be570",
+        "type": "github"
+      },
+      "trust": "community",
+      "version": "1.51.1"
+    },
+    {
+      "id": "agent-toolkit-craft",
+      "installable": false,
+      "license": "MIT",
+      "mcp_servers": [],
+      "opt_in_required": true,
+      "permissions": {
+        "allowed_roots": "[]",
+        "credential_scopes": "[]",
+        "dangerous_permissions": "[]",
+        "executables": "[]",
+        "hook_commands": "[]",
+        "hooks": "[]",
+        "mcp": "[]",
+        "mcp_images": "[]",
+        "mutation_surface": "[instruction-only Markdown skills (arena, blast-radius, deslop, evals, unslop); zero bundled executable scripts, hooks, or MCP servers]",
+        "network": "false",
+        "shell": "false"
+      },
+      "provenance": {
+        "review": "pending-initial-review",
+        "review_evidence": "docs/reviews/b0321b15-security-audit.md",
+        "reviewed_by": null,
+        "submitted_by": "ulises-jeremias"
+      },
+      "review": "pending-initial-review",
+      "source": {
+        "path": "plugins/agent-toolkit-craft",
+        "ref": "b0321b1560affc69886a3437c24b26bea67be570",
+        "repo": "ulises-jeremias/agent-toolkit",
+        "sha": "b0321b1560affc69886a3437c24b26bea67be570",
         "type": "github"
       },
       "trust": "community",
@@ -41,7 +75,7 @@
     },
     {
       "id": "agent-toolkit-creative-studio",
-      "installable": true,
+      "installable": false,
       "license": "MIT",
       "mcp_servers": [
         {
@@ -55,32 +89,30 @@
       ],
       "opt_in_required": true,
       "permissions": {
-        "allowed_roots": "[${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/social-studio-xurl-audit.md)]",
+        "allowed_roots": "[${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/b0321b15-security-audit.md)]",
         "credential_scopes": "[none declared; kdenlive-mcp policy.py strips non-allowlisted child env vars and accesses local project files]",
         "dangerous_permissions": "[]",
-        "executables": "[uvx, kdenlive-mcp, python3 (optional skills/brag/scripts/analyze_music_cues.py)]",
+        "executables": "[kdenlive-mcp, ffmpeg, node (skills/pxl-pixel-art/bin/pxl.js with --trust-art gate), python3 (optional skills/brag/scripts/analyze_music_cues.py)]",
         "hook_commands": "[]",
         "hooks": "[]",
         "mcp": "[kdenlive]",
-        "mcp_images": "[git+https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8#kdenlive-mcp]",
-        "mutation_surface": "[read/edit/render Kdenlive project files via pre-release 1.0.0rc3.dev0 server; plugin also bundles optional brag audio analysis script (see docs/reviews/v1.51.1-security-audit.md)]",
+        "mcp_images": "[kdenlive-mcp on PATH (mcp.json at b0321b15 invokes bare kdenlive-mcp without uvx git pin; upstream mcp/registry/kdenlive.yaml & mcp_servers pin https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8)]",
+        "mutation_surface": "[read/edit/render Kdenlive project files via kdenlive-mcp (1.0.0rc3.dev0); plugin also bundles skills/pxl-pixel-art Node TS engine (trusted executable .px.js art in host-reachable vm, requires --trust-art) and optional brag analyze_music_cues.py script (see docs/reviews/b0321b15-security-audit.md)]",
         "network": "true",
         "shell": "true"
       },
       "provenance": {
-        "review": "approved",
-        "review_evidence": "https://github.com/veasel-labs/agent-toolkit/pull/22",
-        "reviewed_at": "2026-12-15",
-        "reviewed_by": "ulises-jeremias",
-        "reviewed_source_sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "review": "pending-update-review",
+        "review_evidence": "docs/reviews/b0321b15-security-audit.md",
+        "reviewed_by": null,
         "submitted_by": "ulises-jeremias"
       },
-      "review": "approved",
+      "review": "pending-update-review",
       "source": {
         "path": "plugins/agent-toolkit-creative-studio",
-        "ref": "v1.51.1",
+        "ref": "b0321b1560affc69886a3437c24b26bea67be570",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "907fe81e08bd86d396c7410597ebf41939836d40",
+        "sha": "b0321b1560affc69886a3437c24b26bea67be570",
         "type": "github"
       },
       "trust": "community",
@@ -114,9 +146,9 @@
       "review": "pending-initial-review",
       "source": {
         "path": "plugins/agent-toolkit-social-studio",
-        "ref": "60d522b94fcf165f84a3efe220958a67d4d9f753",
+        "ref": "b0321b1560affc69886a3437c24b26bea67be570",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "60d522b94fcf165f84a3efe220958a67d4d9f753",
+        "sha": "b0321b1560affc69886a3437c24b26bea67be570",
         "type": "github"
       },
       "trust": "community",

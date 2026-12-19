@@ -2,9 +2,9 @@
 
 - **Status:** `pending-initial-review` (submitted for official Veasel marketplace triage)
 - **Registry Entry:** `agent-toolkit-social-studio` (`version: 1.51.1`)
-- **Upstream Source:** `ulises-jeremias/agent-toolkit` @ `60d522b94fcf165f84a3efe220958a67d4d9f753` (`plugins/agent-toolkit-social-studio`)
+- **Upstream Source:** `ulises-jeremias/agent-toolkit` @ `b0321b1560affc69886a3437c24b26bea67be570` (plugin contents byte-identical to `60d522b94fcf165f84a3efe220958a67d4d9f753`, `plugins/agent-toolkit-social-studio`)
 - **Submitted by:** `ulises-jeremias`
-- **Date:** `2026-12-16`
+- **Date:** `2026-12-16` (re-verified at `b0321b15` on `2026-12-19`)
 
 ## 1. Included Surface (`plugins/agent-toolkit-social-studio`)
 
@@ -13,7 +13,7 @@
   - `social/social-studio` (Social Studio orchestrator + `scripts/social_studio.py` lint/allowlist/cost/YouTube quota/feedback sanitizer/revision-hash CLI)
   - `social/x-integration` (`xurl` OAuth 2.0 PKCE / Pay-Per-Use credits / Draft-Only fallback contract)
   - `social/youtube-publishing` (YouTube Data API v3 resumable upload checkpoints, 10,000 units/day quota / 1,600-unit upload estimate, unverified-OAuth `private` diagnostic, TOCTOU revision hash, Draft-Only fallback)
-  - `social/editorial-brand` (zero em-dash `—`/`--`, zero AI hype, claim-to-artifact grounding)
+  - `social/editorial-brand` (zero em-dash `U+2014`/`--`, zero AI hype, claim-to-artifact grounding; CLI example in `SKILL.md` references `--brand ~/.ai-workspace/brands/ulises.yaml` as documentation only, with zero scripts bundled in the plugin)
   - `social/campaign-ops` (Review Inbox approval gates, thread planning, no autonomous replies)
   - `social/growth-analytics` (engagement metrics, ROI/cost-per-impression tracking)
 - **Declared MCP Server (`mcp.json` / `mcp/registry/x.yaml`):** `x` (`xurl`)
