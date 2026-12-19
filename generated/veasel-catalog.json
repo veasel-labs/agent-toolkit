@@ -150,5 +150,6 @@
       "version": "0.1.0"
     }
   ],
+  "skill_import_schema": "schemas/skill-import-manifest.schema.json",
   "version": 1
 }

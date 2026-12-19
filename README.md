@@ -33,12 +33,25 @@ project state live in Veasel's local SQLite store and optional repo-local
 | --- | --- |
 | `plugins/` | Curated official Veasel plugins (bundled sources) |
 | `registry/registry.yaml` | Community plugin & preset registry: external entries pinned by sha |
-| `schemas/` | Minimal self-contained catalog schemas (Agent Plugins 1.0, MCP Registry, upstream lock; see [ATTRIBUTION.md](ATTRIBUTION.md)) |
+| `schemas/` | Minimal self-contained catalog schemas (Agent Plugins 1.0, MCP Registry, URL skill import manifest, upstream lock; see [ATTRIBUTION.md](ATTRIBUTION.md)) |
 | `.claude-plugin/marketplace.json` | Generated Claude Code marketplace manifest |
 | `.cursor-plugin/marketplace.json` | Generated Cursor marketplace manifest |
-| `generated/veasel-catalog.json` | Generated Veasel catalog manifest (`/settings -> Plugins`) |
+| `generated/veasel-catalog.json` | Generated Veasel catalog manifest (`/settings -> Plugins`, referencing `schemas/skill-import-manifest.schema.json`) |
 | `docs/REVIEW_POLICY.md` | Review, pinning, and revocation rules |
 | `tests/` | Registry/manifest consistency tests (stdlib Python) |
+
+## URL Skill Import Manifest
+
+Veasel's `/v1/skills/import-url` and `/v1/skills/:id/refresh` endpoints pin imported skills to [`schemas/skill-import-manifest.schema.json`](schemas/skill-import-manifest.schema.json):
+
+- `source_url` must use `https://` without embedded credentials.
+- `ref` must be an immutable tag or commit (mutable `main`/`master`/`latest`/`HEAD` refs are rejected), and `resolved_sha` must pin a 40-char lowercase hex commit SHA.
+- `content_sha256` pins the 64-char lowercase hex SHA-256 digest of the imported `SKILL.md` bytes.
+- `script_execution` is strictly `"denied"` (URL-imported skills never auto-execute bundled scripts).
+- Validate a manifest file locally with:
+  ```bash
+  python3 scripts/validate_registry.py --skill-import-manifest path/to/manifest.json
+  ```
 
 ## Design lineage
 
