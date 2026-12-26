@@ -266,19 +266,20 @@ class PermissionFlowTest(unittest.TestCase):
     def test_personal_toolkit_plugin_pins_match_upstream_head_and_fail_closed(self):
         entries = validate.parse_registry(
             (ROOT / "registry" / "registry.yaml").read_text())
-        expected_sha = "b0321b1560affc69886a3437c24b26bea67be570"
+        expected_ref = "v1.52.0"
+        expected_sha = "ca64833507b6949338dfd9a3dc48f3043af9a4f7"
         expected_reviews = {
-            "agent-toolkit-core": ("pending-update-review", "docs/reviews/b0321b15-security-audit.md"),
-            "agent-toolkit-creative-studio": ("pending-update-review", "docs/reviews/b0321b15-security-audit.md"),
+            "agent-toolkit-core": ("pending-update-review", "docs/reviews/v1.52.0-security-audit.md"),
+            "agent-toolkit-creative-studio": ("pending-update-review", "docs/reviews/v1.52.0-security-audit.md"),
             "agent-toolkit-social-studio": ("pending-initial-review", "docs/reviews/social-studio-xurl-audit.md"),
-            "agent-toolkit-craft": ("pending-initial-review", "docs/reviews/b0321b15-security-audit.md"),
+            "agent-toolkit-craft": ("pending-initial-review", "docs/reviews/v1.52.0-security-audit.md"),
         }
         for plugin_id, (expected_review, expected_evidence) in expected_reviews.items():
             plugin = next(e for e in entries if e["id"] == plugin_id)
             self.assertEqual(plugin["source"]["repo"], "ulises-jeremias/agent-toolkit")
-            self.assertEqual(plugin["source"]["ref"], expected_sha)
+            self.assertEqual(plugin["source"]["ref"], expected_ref)
             self.assertEqual(plugin["source"]["sha"], expected_sha)
-            self.assertEqual(plugin["version"], "1.51.1")
+            self.assertEqual(plugin["version"], "1.52.0")
             self.assertEqual(plugin["provenance"]["review"], expected_review)
             self.assertIsNone(plugin["provenance"]["reviewed_by"])
             self.assertEqual(plugin["provenance"]["review_evidence"], expected_evidence)
