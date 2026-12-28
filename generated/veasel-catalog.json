@@ -22,20 +22,20 @@
       },
       "provenance": {
         "review": "pending-update-review",
-        "review_evidence": "docs/reviews/v1.52.0-security-audit.md",
+        "review_evidence": "docs/reviews/v1.53.0-oss-growth-audit.md",
         "reviewed_by": null,
         "submitted_by": "ulises-jeremias"
       },
       "review": "pending-update-review",
       "source": {
         "path": "plugins/agent-toolkit-core",
-        "ref": "v1.52.0",
+        "ref": "v1.53.0",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "ca64833507b6949338dfd9a3dc48f3043af9a4f7",
+        "sha": "77099d744edf9cbf74a068cbae72286c957d130b",
         "type": "github"
       },
       "trust": "community",
-      "version": "1.52.0"
+      "version": "1.53.0"
     },
     {
       "id": "agent-toolkit-craft",
@@ -58,20 +58,20 @@
       },
       "provenance": {
         "review": "pending-initial-review",
-        "review_evidence": "docs/reviews/v1.52.0-security-audit.md",
+        "review_evidence": "docs/reviews/v1.53.0-oss-growth-audit.md",
         "reviewed_by": null,
         "submitted_by": "ulises-jeremias"
       },
       "review": "pending-initial-review",
       "source": {
         "path": "plugins/agent-toolkit-craft",
-        "ref": "v1.52.0",
+        "ref": "v1.53.0",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "ca64833507b6949338dfd9a3dc48f3043af9a4f7",
+        "sha": "77099d744edf9cbf74a068cbae72286c957d130b",
         "type": "github"
       },
       "trust": "community",
-      "version": "1.52.0"
+      "version": "1.53.0"
     },
     {
       "id": "agent-toolkit-creative-studio",
@@ -89,34 +89,34 @@
       ],
       "opt_in_required": true,
       "permissions": {
-        "allowed_roots": "[${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/v1.52.0-security-audit.md)]",
+        "allowed_roots": "[${CREATIVE_PROJECT_ROOT}; Veasel configured_mcp.v resolves ${CREATIVE_PROJECT_ROOT} env interpolation and falls back to XDG videos dir (~/Videos) alongside kdenlive-mcp policy.py (see docs/reviews/v1.53.0-oss-growth-audit.md)]",
         "credential_scopes": "[none declared; kdenlive-mcp policy.py strips non-allowlisted child env vars and accesses local project files]",
         "dangerous_permissions": "[]",
         "executables": "[kdenlive-mcp, ffmpeg, node (skills/pxl-pixel-art/bin/pxl.js with --trust-art gate), python3 (optional skills/brag/scripts/analyze_music_cues.py)]",
         "hook_commands": "[]",
         "hooks": "[]",
         "mcp": "[kdenlive]",
-        "mcp_images": "[kdenlive-mcp on PATH (mcp.json at v1.52.0 invokes bare kdenlive-mcp without uvx git pin; upstream mcp/registry/kdenlive.yaml & mcp_servers pin https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8)]",
-        "mutation_surface": "[read/edit/render Kdenlive project files via kdenlive-mcp (1.0.0rc3.dev0); plugin also bundles skills/pxl-pixel-art Node TS engine (trusted executable .px.js art in host-reachable vm, requires --trust-art) and optional brag analyze_music_cues.py script (see docs/reviews/v1.52.0-security-audit.md)]",
+        "mcp_images": "[kdenlive-mcp on PATH (mcp.json at v1.53.0 invokes bare kdenlive-mcp without uvx git pin; upstream mcp/registry/kdenlive.yaml & mcp_servers pin https://github.com/mhbxyz/kdenlive-mcp@9abcf9474a434f2e00a9c458f0ff70c92fbc16d8)]",
+        "mutation_surface": "[read/edit/render Kdenlive project files via kdenlive-mcp (1.0.0rc3.dev0); plugin also bundles skills/pxl-pixel-art Node TS engine (trusted executable .px.js art in host-reachable vm, requires --trust-art) and optional brag analyze_music_cues.py script (see docs/reviews/v1.53.0-oss-growth-audit.md)]",
         "network": "true",
         "shell": "true"
       },
       "provenance": {
         "review": "pending-update-review",
-        "review_evidence": "docs/reviews/v1.52.0-security-audit.md",
+        "review_evidence": "docs/reviews/v1.53.0-oss-growth-audit.md",
         "reviewed_by": null,
         "submitted_by": "ulises-jeremias"
       },
       "review": "pending-update-review",
       "source": {
         "path": "plugins/agent-toolkit-creative-studio",
-        "ref": "v1.52.0",
+        "ref": "v1.53.0",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "ca64833507b6949338dfd9a3dc48f3043af9a4f7",
+        "sha": "77099d744edf9cbf74a068cbae72286c957d130b",
         "type": "github"
       },
       "trust": "community",
-      "version": "1.52.0"
+      "version": "1.53.0"
     },
     {
       "id": "agent-toolkit-social-studio",
@@ -126,33 +126,33 @@
       "opt_in_required": true,
       "permissions": {
         "allowed_roots": "[]",
-        "credential_scopes": "[CLIENT_ID, CLIENT_SECRET; OAuth 2.0 PKCE tokens cached in ~/.xurl/auth.yml or OS keychain]",
+        "credential_scopes": "[BUFFER_API_TOKEN (Buffer Bearer token or OAuth for https://mcp.buffer.com/mcp); CLIENT_ID, CLIENT_SECRET (X OAuth 2.0 PKCE tokens cached in ~/.xurl/auth.yml or OS keychain); optional gh CLI auth for allowlisted read-only collect-github-events]",
         "dangerous_permissions": "[]",
-        "executables": "[xurl]",
+        "executables": "[python3 (skills/social-studio/scripts/social_studio.py), gh (read-only gh api in collect-github-events), xurl]",
         "hook_commands": "[]",
         "hooks": "[]",
-        "mcp": "[x]",
-        "mcp_images": "[https://github.com/xdevplatform/xurl@fd307f8effa803f8f9963faffadd552402847908]",
-        "mutation_surface": "[stdio JSON-RPC bridge via xurl mcp to https://api.x.com/mcp; read/post/delete X API v2 tools; draft-only offline mode when credentials or credits absent; auto_reply_enabled false by default; upstream xurl has no server.json (see docs/reviews/social-studio-xurl-audit.md)]",
+        "mcp": "[buffer, x]",
+        "mcp_images": "[https://mcp.buffer.com/mcp (official Buffer remote Streamable HTTP MCP; no upstream server.json), https://github.com/xdevplatform/xurl@fd307f8effa803f8f9963faffadd552402847908]",
+        "mutation_surface": "[remote Streamable HTTP MCP to https://mcp.buffer.com/mcp (read list_channels/list_posts/get_post/list_ideas; write create_post/update_post/create_idea; destructive delete_post with explicit approval gate); stdio JSON-RPC bridge via xurl mcp to https://api.x.com/mcp (read/post/delete X API v2 tools); bundled skills/social-studio/scripts/social_studio.py performs deterministic local lint/allowlist/dedupe/quota/analytics checks and allowlisted read-only gh api calls with zero file writes; draft-only offline mode when credentials or credits absent; auto_reply_enabled false by default; neither Buffer nor xurl publishes upstream server.json (see docs/reviews/v1.53.0-oss-growth-audit.md and docs/reviews/social-studio-xurl-audit.md)]",
         "network": "true",
-        "shell": "false"
+        "shell": "true"
       },
       "provenance": {
         "review": "pending-initial-review",
-        "review_evidence": "docs/reviews/social-studio-xurl-audit.md",
+        "review_evidence": "docs/reviews/v1.53.0-oss-growth-audit.md",
         "reviewed_by": null,
         "submitted_by": "ulises-jeremias"
       },
       "review": "pending-initial-review",
       "source": {
         "path": "plugins/agent-toolkit-social-studio",
-        "ref": "v1.52.0",
+        "ref": "v1.53.0",
         "repo": "ulises-jeremias/agent-toolkit",
-        "sha": "ca64833507b6949338dfd9a3dc48f3043af9a4f7",
+        "sha": "77099d744edf9cbf74a068cbae72286c957d130b",
         "type": "github"
       },
       "trust": "community",
-      "version": "1.52.0"
+      "version": "1.53.0"
     },
     {
       "id": "veasel-essentials",
