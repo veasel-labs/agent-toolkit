@@ -266,24 +266,30 @@ class PermissionFlowTest(unittest.TestCase):
     def test_personal_toolkit_plugin_pins_match_upstream_head_and_fail_closed(self):
         entries = validate.parse_registry(
             (ROOT / "registry" / "registry.yaml").read_text())
-        expected_ref = "v1.52.0"
-        expected_sha = "ca64833507b6949338dfd9a3dc48f3043af9a4f7"
+        expected_ref = "v1.53.0"
+        expected_sha = "77099d744edf9cbf74a068cbae72286c957d130b"
         expected_reviews = {
-            "agent-toolkit-core": ("pending-update-review", "docs/reviews/v1.52.0-security-audit.md"),
-            "agent-toolkit-creative-studio": ("pending-update-review", "docs/reviews/v1.52.0-security-audit.md"),
-            "agent-toolkit-social-studio": ("pending-initial-review", "docs/reviews/social-studio-xurl-audit.md"),
-            "agent-toolkit-craft": ("pending-initial-review", "docs/reviews/v1.52.0-security-audit.md"),
+            "agent-toolkit-core": ("pending-update-review", "docs/reviews/v1.53.0-oss-growth-audit.md"),
+            "agent-toolkit-creative-studio": ("pending-update-review", "docs/reviews/v1.53.0-oss-growth-audit.md"),
+            "agent-toolkit-social-studio": ("pending-initial-review", "docs/reviews/v1.53.0-oss-growth-audit.md"),
+            "agent-toolkit-craft": ("pending-initial-review", "docs/reviews/v1.53.0-oss-growth-audit.md"),
         }
         for plugin_id, (expected_review, expected_evidence) in expected_reviews.items():
             plugin = next(e for e in entries if e["id"] == plugin_id)
             self.assertEqual(plugin["source"]["repo"], "ulises-jeremias/agent-toolkit")
             self.assertEqual(plugin["source"]["ref"], expected_ref)
             self.assertEqual(plugin["source"]["sha"], expected_sha)
-            self.assertEqual(plugin["version"], "1.52.0")
+            self.assertEqual(plugin["version"], "1.53.0")
             self.assertEqual(plugin["provenance"]["review"], expected_review)
             self.assertIsNone(plugin["provenance"]["reviewed_by"])
             self.assertEqual(plugin["provenance"]["review_evidence"], expected_evidence)
             self.assertFalse(validate.is_installable(plugin))
+        social = next(e for e in entries if e["id"] == "agent-toolkit-social-studio")
+        self.assertEqual(social["permissions"]["shell"], "true")
+        self.assertEqual(social["permissions"]["network"], "true")
+        self.assertIn("buffer", social["permissions"]["mcp"])
+        self.assertIn("https://mcp.buffer.com/mcp", social["permissions"]["mcp_images"])
+        self.assertIn("social_studio.py", social["permissions"]["executables"])
 
 
 class InvalidStructureTest(unittest.TestCase):
