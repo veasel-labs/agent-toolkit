@@ -32,6 +32,11 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+MARKETPLACE_TARGETS = {
+    "claude-code": ".claude-plugin/marketplace.json",
+    "cursor": ".cursor-plugin/marketplace.json",
+}
+CATALOG_TARGETS = {*MARKETPLACE_TARGETS, "veasel"}
 TRUST_TIERS = {"first-party", "verified", "community", "experimental"}
 REVIEW_STATES = {"pending-initial-review", "pending-update-review", "approved", "revoked"}
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -73,6 +78,19 @@ def parse_registry(text):
             current_mcp_server = None
             continue
         if current is None:
+            continue
+        if line.startswith("    targets:"):
+            targets = re.fullmatch(r"    targets:\s*\[([^\]]*)\]\s*(?:#.*)?", line)
+            if "targets" in current:
+                current["parse_errors"].append("duplicate targets key")
+                current["targets"] = []
+            elif not targets:
+                current["parse_errors"].append("targets must be an inline list")
+                current["targets"] = []
+            else:
+                current["targets"] = [target.strip() for target in targets[1].split(",")]
+            section = None
+            current_mcp_server = None
             continue
         m = re.match(r"^    (description|version|license|trust): (.+)$", line)
         if m:
@@ -253,6 +271,11 @@ def validate_entries(entries, resolved=None, resolved_mcp_servers=None):
         if eid in seen:
             errors.append(f"{eid}: duplicate id")
         seen.add(eid)
+        targets = e.get("targets", [])
+        if not targets or set(targets) - CATALOG_TARGETS:
+            errors.append(f"{eid}: targets must list one or more of {sorted(CATALOG_TARGETS)}")
+        elif len(targets) != len(set(targets)):
+            errors.append(f"{eid}: duplicate target")
         trust = e.get("trust")
         if trust not in TRUST_TIERS:
             errors.append(f"{eid}: trust must be one of {sorted(TRUST_TIERS)}")
@@ -639,10 +662,12 @@ def main():
     errors = resolution_errors + validate_entries(
         entries, resolved=resolved, resolved_mcp_servers=resolved_mcp_servers)
     # Generated client manifests must never publish unreviewed entries.
-    market_path = ROOT / ".claude-plugin" / "marketplace.json"
-    if market_path.is_file():
+    by_id = {e["id"]: e for e in entries}
+    for target, relative_path in MARKETPLACE_TARGETS.items():
+        market_path = ROOT / relative_path
+        if not market_path.is_file():
+            continue
         market = json.loads(market_path.read_text())
-        by_id = {e["id"]: e for e in entries}
         for plugin in market.get("plugins", []):
             entry = by_id.get(plugin.get("name"))
             if entry is None:
@@ -651,6 +676,8 @@ def main():
                 errors.append(
                     f"marketplace publishes unreviewed/revoked plugin {entry['id']} "
                     f"(review={entry.get('provenance', {}).get('review')})")
+            elif target not in entry.get("targets", []):
+                errors.append(f"{entry['id']}: marketplace target {target} is not declared")
             else:
                 src = plugin.get("source")
                 if isinstance(src, dict) and src.get("source") == "github":

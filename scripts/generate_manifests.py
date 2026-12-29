@@ -11,7 +11,8 @@ Generated:
     generated/veasel-catalog.json     (Veasel Library catalog: registry +
                                        trust tier + declared permissions)
 Entries whose review is revoked, or whose trust tier is experimental,
-are excluded from client manifests. The Veasel catalog keeps community
+are excluded from client manifests. Each manifest only includes entries
+that declare its target. The Veasel catalog keeps community
 entries but marks them opt-in; experimental entries are excluded there
 too. Deterministic output: sorted keys, stable ordering by id.
 """
@@ -20,7 +21,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from validate_registry import parse_registry, is_installable, ROOT  # noqa: E402
+from validate_registry import MARKETPLACE_TARGETS, parse_registry, is_installable, ROOT  # noqa: E402
 
 
 def listed(entries):
@@ -31,9 +32,11 @@ def listed(entries):
                   key=lambda e: e["id"])
 
 
-def marketplace(entries, name):
+def marketplace(entries, target):
     plugins = []
     for e in listed(entries):
+        if target not in e.get("targets", []):
+            continue
         src = e.get("source", {})
         if src.get("type") in ("github", "git-subdir"):
             source = {
@@ -55,7 +58,7 @@ def marketplace(entries, name):
             "tags": [],
         })
     return {
-        "name": name,
+        "name": "veasel",
         "owner": {"name": "veasel-labs", "url": "https://github.com/veasel-labs"},
         "metadata": {
             "description": "Generated from registry/registry.yaml by scripts/generate_manifests.py; do not hand-edit.",
@@ -73,7 +76,8 @@ def veasel_catalog(entries):
     plugins = []
     for e in sorted(entries, key=lambda x: x["id"]):
         review = e.get("provenance", {}).get("review")
-        if review == "revoked" or e.get("trust") == "experimental":
+        if ("veasel" not in e.get("targets", []) or review == "revoked"
+                or e.get("trust") == "experimental"):
             continue
         plugins.append({
             "id": e["id"],
@@ -101,8 +105,7 @@ def veasel_catalog(entries):
 
 def targets(entries):
     return {
-        ".claude-plugin/marketplace.json": marketplace(entries, "veasel"),
-        ".cursor-plugin/marketplace.json": marketplace(entries, "veasel"),
+        **{path: marketplace(entries, target) for target, path in MARKETPLACE_TARGETS.items()},
         "generated/veasel-catalog.json": veasel_catalog(entries),
     }
 

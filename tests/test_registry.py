@@ -70,6 +70,17 @@ class RegistryTest(unittest.TestCase):
             if isinstance(src, dict) and src.get("source") == "github":
                 self.assertEqual(src["sha"], entry["source"]["sha"])
 
+    def test_bundled_essentials_is_published_only_to_declared_targets(self):
+        for path, key, expected in (
+            (".claude-plugin/marketplace.json", "name", True),
+            (".cursor-plugin/marketplace.json", "name", False),
+            ("generated/veasel-catalog.json", "id", True),
+        ):
+            with self.subTest(path=path):
+                catalog = json.loads((ROOT / path).read_text())
+                ids = {plugin[key] for plugin in catalog["plugins"]}
+                self.assertEqual("veasel-essentials" in ids, expected)
+
     def test_veasel_catalog_preserves_registry_provenance(self):
         catalog = json.loads(
             (ROOT / "generated" / "veasel-catalog.json").read_text())
