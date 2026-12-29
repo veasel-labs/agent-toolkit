@@ -9,14 +9,5 @@
     "name": "veasel-labs",
     "url": "https://github.com/veasel-labs"
   },
-  "plugins": [
-    {
-      "category": "productivity",
-      "description": "Minimal official plugin with the output-handshake skill; usable fully offline. See docs/OFFLINE_SKILLS.md.",
-      "name": "veasel-essentials",
-      "source": "./plugins/veasel-essentials",
-      "tags": [],
-      "version": "0.1.0"
-    }
-  ]
+  "plugins": []
 }

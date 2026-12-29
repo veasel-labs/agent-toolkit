@@ -40,6 +40,7 @@ def entry(**overrides):
         "id": "demo-plugin",
         "version": "1.0.0",
         "license": "MIT",
+        "targets": ["claude-code", "cursor", "veasel"],
         "trust": "verified",
         "source": {"type": "github", "repo": "example/demo",
                    "ref": "v1.0.0", "sha": SHA_A},
@@ -125,7 +126,7 @@ class ReviewGateTest(unittest.TestCase):
         self.assertEqual(generate.listed([revoked]), [])
         self.assertEqual(generate.veasel_catalog([revoked])["plugins"], [])
         self.assertEqual(
-            generate.marketplace([revoked], "veasel")["plugins"], [])
+            generate.marketplace([revoked], "claude-code")["plugins"], [])
 
     def test_approved_without_reviewer_fails(self):
         bad = entry(provenance={"submitted_by": "alice",
@@ -188,7 +189,7 @@ class ReviewGateTest(unittest.TestCase):
         self.assertEqual(validate.validate_entries([approved]), [])
         self.assertTrue(validate.is_installable(approved))
         self.assertEqual(
-            generate.marketplace([approved], "veasel")["plugins"][0]["source"],
+            generate.marketplace([approved], "claude-code")["plugins"][0]["source"],
             "./plugins/veasel-essentials",
         )
 
